@@ -1,8 +1,6 @@
 {
-  "name": "campusarena",
   "framework": "vite",
-  "rewrites": [
-    { "source": "/publicevents", "destination": "/tournaments" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
+  "buildCommand": "npm test && npm run build",
+  "crons": [{ "path": "/api/ping", "schedule": "0 4 * * *" }],
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

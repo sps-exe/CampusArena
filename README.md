@@ -1,85 +1,60 @@
-<div align="center">
-
 # CampusArena
 
-**Skill-based campus gaming — 1v1 lobbies, tournaments, live leaderboard, and a virtual credit economy.**
+A place for college students to find someone to play: chess, table tennis, carrom or a video game. Everyone in a match stakes the same number of campus credits, and the winner takes the pot. Credits are only points and never real money.
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vitejs&logoColor=white)](https://vitejs.dev)
-[![Supabase](https://img.shields.io/badge/Supabase-Backend-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
-[![TailwindCSS](https://img.shields.io/badge/Tailwind-3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?logo=vercel&logoColor=white)](https://campusarena-nine.vercel.app)
+**Try it: https://campusarena-nine.vercel.app** (choose **Try the demo**, no account needed)
 
-**Live Demo -> [campusarena-nine.vercel.app](https://campusarena-nine.vercel.app)**
+![Open matches, each drawn as the board or pitch it is played on, with the players standing on it](docs/matches.webp)
 
-[Project Presentation HTML](docs/index.html)
+## What you can do
 
-</div>
+- Host or join a match: 1 v 1, 2 v 2, 4 v 4, or a free-for-all for 3 to 8 players
+- Agree on the details in a private match chat
+- Enter the result. The pot is paid only when the sides agree on who won
+- Run a knockout tournament for 4, 8 or 16 players, with a random bracket and a prize
+- Compare players by game, period and college, and see where every credit went
 
----
+## How it works
 
-CampusArena is a college-exclusive competitive gaming platform. Students challenge each other to skill-based matches, stake **virtual campus credits** (no real money), and climb the leaderboard — all with a college email.
+The React app never reads or changes a table. It can only call a short list of Postgres functions, and those functions hold every rule: who may join, what a stake costs, when a result counts. A player who edits the page or calls the API directly still cannot change a balance or claim a win alone.
 
-## Features
+```
+React page  ->  Supabase API  ->  Postgres functions  ->  tables
+```
 
-| | |
-|---|---|
-| 🎮 **Lobbies** | Create or join 1v1/squad match rooms with a credit bid |
-| 🏆 **Tournaments** | Host and register for single-elimination brackets |
-| 📊 **Leaderboard** | Live rankings sorted by wins, filterable by game |
-| 💳 **Wallet** | Real-time credit balance + full match transaction history |
-| 👤 **Profile** | Edit name, college, view lifetime stats |
+The demo runs the same SQL files in [PGlite](https://pglite.dev), a Postgres that runs inside the browser, with made-up players who answer on their own. The tests use it too.
 
-## HTML Presentation
+| Folder in `client/` | Contents |
+| --- | --- |
+| `supabase/migrations` | Tables and all game rules |
+| `src/pages`, `src/components` | The screens. `Surface.jsx` draws the boards and pitches |
+| `src/lib` | Login, calls to the database, formatting |
+| `src/demo` | The in-browser database and its made-up players |
+| `tests` | Rules tested with several players at once |
 
-A static HTML presentation is included for project review and classroom demos:
+Built with React, Vite, Zustand, Supabase and PGlite.
 
-- **Source file:** [`docs/index.html`](docs/index.html)
+## Run it yourself
 
-It covers the prototype overview, architecture, tech stack, feature walkthrough, mock individual contribution split, database model, demo flow, and future scope while matching the project's dark purple/cyan gaming UI. Open it directly from `docs/index.html` or serve the `docs/` folder locally for review.
-
-## Stack
-
-`React 19` · `Vite` · `Tailwind CSS` · `Zustand` · `Supabase (Auth + PostgreSQL)` · `Framer Motion` · `React Hook Form`
-
-**Architecture:** Pure frontend SPA — no custom server. The browser talks directly to Supabase. All data access rules are enforced via Row-Level Security policies on the database.
-
-## Quick Start
+Needs [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```bash
 git clone https://github.com/sps-exe/CampusArena.git
 cd CampusArena/client
 npm install
+npm run dev
 ```
 
-Create `client/.env.local`:
+The demo works right away. `npm test` checks the rules.
 
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key
-```
+For real accounts, create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in order, and copy `.env.example` to `.env.local` with your project's address and publishable key.
 
-```bash
-npm run dev 
-npm run build
-```
+## Limits
 
-## Database Tables
+- Sign-up accepts addresses ending in .edu, .edu.in, .ac.in and similar. It does not prove that someone still studies there.
+- Pages refresh every few seconds instead of instantly.
+- If two sides never agree on a result, the stakes are returned after a week.
 
-```
-profiles              → user info and stats
-lobbies               → match rooms
-lobby_players         → users ↔ lobbies
-tournaments           → tournament events
-tournament_participants → users ↔ tournaments
-```
+## Team
 
-A Supabase trigger auto-creates a `profiles` row on every new signup.
-
-## Deploy
-
-Import `client/` into Vercel, add the two env vars, done. The `vercel.json` already handles SPA routing.
-
----
-
-**Contributors:** Shaurya Pratap Singh · Aujasya Rajput · Aryan Singh Damara
+Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and [kshlgrg](https://github.com/kshlgrg). Shaurya built the match lobbies, tournaments and wallet, and moved the app onto a real database.
