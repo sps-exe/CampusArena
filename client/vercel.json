@@ -1,6 +1,0 @@
-{
-  "framework": "vite",
-  "buildCommand": "npm test && npm run build",
-  "crons": [{ "path": "/api/ping", "schedule": "0 4 * * *" }],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
-}

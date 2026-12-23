@@ -578,7 +578,7 @@ begin
   return found_;
 end $$;
 
--- Asked once a day by api/ping.js, because Supabase pauses free databases that nobody uses.
+-- Asked once a day by api/ping.mjs, because Supabase pauses free databases that nobody uses.
 create function public.ping() returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from public.profiles) $$;
 
 -- 4. Who may call what ----------------------------------------------------------------------------
