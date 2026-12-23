@@ -15,12 +15,18 @@ let visit = 0; // goes up at every login and logout, so late answers from before
 
 const OFFLINE = 'CampusArena does not answer right now. Check your internet and try again.';
 
+const AUTH_WORDS = {
+  invalid_credentials: 'The email or the password is not right. Try again, or set a new password below.',
+  email_not_confirmed: 'Open the link in the email we sent you first.',
+  over_email_send_rate_limit: 'Too many emails were sent. Wait an hour and try again.'
+};
+
 function explain(error) {
   if (error.code === 'P0001') return new Error(error.message); // written for players in the SQL files
   if (error.name === 'AuthSessionMissingError') return new Error('Open the link from your email first, or ask for a new one.');
-  if (error.__isAuthError && error.status >= 400 && error.status < 500) return Object.assign(new Error(error.message), { code: error.code });
+  if (error.__isAuthError && error.status >= 400 && error.status < 500) return Object.assign(new Error(AUTH_WORDS[error.code] ?? error.message), { code: error.code });
   if (error.code?.startsWith('PGRST30')) return new Error('Your login has expired. Log in again.');
-  if (/^\d{2}[0-9A-Z]{3}$/.test(error.code ?? '')) return new Error('Something went wrong. Please try again.');
+  if (error.code) return new Error('Something is broken on our side, not on yours. Please try again later.'); // the server did answer
   return new Error(OFFLINE);
 }
 
