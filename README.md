@@ -57,6 +57,8 @@ For real accounts, create a [Supabase](https://supabase.com) project, run the fi
 - If one side stays silent for two days, the other side's answer counts. If they never agree, the coins go back after a week.
 - In a cup the host is the referee and can decide a game, for example when a player does not show up.
 
-## Team
+## Who made it
 
-Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and [kshlgrg](https://github.com/kshlgrg). Shaurya built the games, cups and coins, and moved the app onto a real database.
+Owned and maintained by [Shaurya Pratap Singh](https://github.com/sps-exe), who rebuilt it in December 2026.
+
+The first version (April and May 2026) was a team project by Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and [kshlgrg](https://github.com/kshlgrg). Shaurya built its match lobbies, tournaments and wallet, and moved it onto a real database.
