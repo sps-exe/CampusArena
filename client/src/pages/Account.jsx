@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { logIn, sendResetLink, setPassword, signUp, useSession } from '../lib/api';
+import { linkError, logIn, resendConfirmation, sendResetLink, setPassword, signUp, useSession } from '../lib/api';
 import { collegeOf, isCollegeEmail } from '../lib/colleges';
 import Brand from '../components/Brand';
 import Surface from '../components/Surface';
 
 function useForm(submit) {
-  const [state, setState] = useState({ busy: false, error: '', done: '' });
+  const [state, setState] = useState({ busy: false, error: '', code: '', done: '' });
   const onSubmit = async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -14,10 +14,10 @@ function useForm(submit) {
     try {
       setState({ busy: false, error: '', done: await submit(values) || '' });
     } catch (error) {
-      setState({ busy: false, error: error.message, done: '' });
+      setState({ busy: false, error: error.message, code: error.code, done: '' });
     }
   };
-  return { ...state, onSubmit };
+  return { ...state, setState, onSubmit };
 }
 
 function Shell({ title, game, children }) {
@@ -46,22 +46,34 @@ export function LogIn() {
   const { status } = useSession();
   const from = useLocation().state?.from ?? '/matches';
   const [forgot, setForgot] = useState(false);
-  const form = useForm(async ({ email, password }) => {
+  const [email, setEmail] = useState('');
+  const form = useForm(async ({ password }) => {
     if (!forgot) return logIn(email.trim(), password);
     await sendResetLink(email.trim());
     return 'If that address has an account, a link to set a new password is on its way.';
   });
-  if (status === 'player' || status === 'demo') return <Navigate to={from} replace />;
+  if (status === 'player') return <Navigate to={from} replace />;
+
+  const resend = async () => {
+    try {
+      await resendConfirmation(email.trim());
+      form.setState({ done: 'A new link is on its way.' });
+    } catch (error) {
+      form.setState({ error: error.message });
+    }
+  };
 
   return (
     <Shell title={forgot ? 'Set a new password' : 'Log in'} game="FIFA / EA FC">
+      {linkError && !form.error && !form.done && <p className="error" role="alert">{linkError}</p>}
       <form onSubmit={form.onSubmit}>
-        <div className="field"><label htmlFor="email">College email</label><input id="email" name="email" type="email" required autoComplete="email" /></div>
+        <div className="field"><label htmlFor="email">College email</label><input id="email" name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {!forgot && <Password />}
         {form.error && <p className="error" role="alert">{form.error}</p>}
         {form.done && <p className="success" role="status">{form.done}</p>}
         <button className="button button-main" disabled={form.busy}>{forgot ? 'Send the link' : form.busy ? 'Logging in…' : 'Log in'}</button>
       </form>
+      {form.code === 'email_not_confirmed' && <p><button type="button" className="text-link" onClick={resend}>Send the confirmation link again</button></p>}
       <p><button type="button" className="text-link" onClick={() => setForgot(!forgot)}>{forgot ? 'Back to log in' : 'Forgot your password?'}</button></p>
       <p>New here? <Link to="/signup">Sign up</Link> or <Link to="/">try the demo</Link>.</p>
     </Shell>
@@ -75,9 +87,9 @@ export function SignUp() {
   const form = useForm(async (values) => {
     if (!isCollegeEmail(values.email)) throw new Error('Use your college email address, such as one ending in .edu, .edu.in or .ac.in.');
     const mustConfirm = await signUp({ ...values, email: values.email.trim() });
-    return mustConfirm && `Almost done. Open the link we sent to ${values.email.trim()} to finish.`;
+    return mustConfirm && `Almost done. If ${values.email.trim()} is new here, a link to finish signing up is on its way. If it already has an account, log in instead.`;
   });
-  if (status === 'player' || status === 'demo') return <Navigate to="/matches" replace />;
+  if (status === 'player') return <Navigate to="/matches" replace />;
 
   return (
     <Shell title="Sign up" game="Table Tennis">
@@ -106,6 +118,7 @@ export function NewPassword() {
   });
   return (
     <Shell title="Choose a new password" game="Carrom">
+      {linkError && <p className="error" role="alert">{linkError.replace(' below', '')}</p>}
       <form onSubmit={form.onSubmit}>
         <Password label="New password" isNew />
         {form.error && <p className="error" role="alert">{form.error}</p>}

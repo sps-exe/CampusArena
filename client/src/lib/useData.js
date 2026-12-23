@@ -6,22 +6,26 @@ export function useData(name, args = {}, every = 10_000) {
   const key = JSON.stringify([name, args]);
   const [state, setState] = useState({ key, data: undefined, error: '' });
   const latest = useRef(0);
+  const waiting = useRef(0);
 
   const refresh = useCallback(async () => {
     const run = ++latest.current;
     const [fn, params] = JSON.parse(key);
+    waiting.current++;
     try {
       const data = await call(fn, params);
       if (run === latest.current) setState({ key, data, error: '' });
     } catch (error) {
       if (run === latest.current) setState((old) => ({ key, data: old.key === key ? old.data : undefined, error: error.message }));
+    } finally {
+      waiting.current--;
     }
   }, [key]);
 
   useEffect(() => {
     const runs = latest;
     refresh();
-    const onShow = () => document.visibilityState === 'visible' && refresh();
+    const onShow = () => document.visibilityState === 'visible' && !waiting.current && refresh();
     const timer = every && setInterval(onShow, every);
     document.addEventListener('visibilitychange', onShow);
     return () => {
@@ -49,7 +53,7 @@ export function useAction(after) {
     try {
       const result = await call(name, args);
       if (done) showNotice(done);
-      await Promise.all([refreshMe(), after?.()]);
+      await Promise.all([refreshMe(), after?.()]).catch(() => {}); // the action itself worked
       return result || true;
     } catch (failure) {
       setError(failure.message);

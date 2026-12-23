@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { restoreSession, useSession } from './lib/api';
+import { restoreSession, startDemo, useSession } from './lib/api';
 import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import { LogIn, NewPassword, SignUp } from './pages/Account';
@@ -19,13 +19,24 @@ function PlayersOnly() {
   const status = useSession((s) => s.status);
   const { pathname } = useLocation();
   if (status === 'loading') return <p className="page-loading" role="status">Opening CampusArena…</p>;
+  if (status === 'offline') return (
+    <main className="wrap"><div className="empty"><p>The CampusArena server could not be reached. Check your connection and try again.</p>
+      <div className="row row-center"><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={() => startDemo()}>Open the demo</button></div></div></main>
+  );
   if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname }} replace />;
   return <Layout><Outlet /></Layout>;
 }
 
-function ScrollToTop() {
+const TITLES = { matches: 'Matches', tournaments: 'Tournaments', leaderboard: 'Leaderboard', wallet: 'Wallet', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
+
+function NewPage() {
   const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const [, section, id] = pathname.split('/');
+    const title = id === 'new' ? `Host a ${section === 'matches' ? 'match' : 'tournament'}` : TITLES[section];
+    document.title = title ? `${title} | CampusArena` : 'CampusArena';
+  }, [pathname]);
   return null;
 }
 
@@ -40,7 +51,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <ScrollToTop />
+      <NewPage />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<LogIn />} />

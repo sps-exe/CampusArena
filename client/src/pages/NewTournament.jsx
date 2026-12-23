@@ -40,7 +40,7 @@ export default function NewTournament() {
       </form>
       <aside className="preview">
         <div className="board board-large"><Surface game={form.game} /><div className="pot"><strong>{(prize + fee * size).toLocaleString()}</strong><span>if it fills up</span></div></div>
-        <p>The champion gets every entry fee plus the prize you add. As host you start the tournament and settle disagreements, so you cannot play in it.</p>
+        <p>The champion gets every entry fee plus the prize you add. As host you start the tournament and decide when players disagree or do not show up, so you cannot play in it.</p>
       </aside>
     </div>
   );

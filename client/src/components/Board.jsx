@@ -1,5 +1,5 @@
 import Surface from './Surface';
-import { firstName, initials } from '../lib/format';
+import { initials, shortName } from '../lib/format';
 
 /** Where a player stands, in percent. Two sides face each other; a free-for-all stands in a ring. */
 function place(sides, teamSize, team, index) {
@@ -26,16 +26,16 @@ export default function Board({ game, size, teamSize, players, stake, meId, winn
   }
 
   return (
-    <div className={`board${large ? ' board-large' : ''}${size > 2 ? ' board-crowded' : ''}`}>
+    <div className={`board${large ? ' board-large' : ''}${size > 2 ? ' board-crowded' : ''}${size > 5 ? ' board-full' : ''}`}>
       <Surface game={game} />
-      {stake > 0 && <div className="pot"><strong>{(stake * size).toLocaleString()}</strong><span>in the pot</span></div>}
+      {stake > 0 && <div className={`pot${stake * size > 999 ? ' pot-long' : ''}`}><strong>{(stake * size).toLocaleString()}</strong><span>in the pot</span></div>}
       {spots.map(({ team, player, next, style }, i) => {
         if (player) {
           const state = winningTeam && (player.team === winningTeam ? ' won' : ' lost');
           return (
             <div key={i} className={`spot${player.id === meId ? ' me' : ''}${state || ''}`} style={style}>
               <span className="disc" aria-hidden="true">{initials(player.name)}</span>
-              <span className="spot-name">{player.id === meId ? 'You' : firstName(player)}</span>
+              <span className="spot-name">{player.id === meId ? 'You' : shortName(player, players)}</span>
             </div>
           );
         }

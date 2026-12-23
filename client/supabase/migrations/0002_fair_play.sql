@@ -19,6 +19,10 @@ alter table public.lobbies
   add column rules text not null default '',
   add column finished_at timestamptz;
 alter table public.lobby_players add column team integer not null default 1;
+-- Older matches had no sides: everyone played alone.
+update public.lobby_players p set team = n.team from (select lobby_id, user_id, row_number() over (partition by lobby_id order by joined_at, user_id) as team from public.lobby_players) n
+  where n.lobby_id = p.lobby_id and n.user_id = p.user_id;
+update public.lobbies l set finished_at = l.created_at, winning_team = (select team from public.lobby_players p where p.lobby_id = l.id and p.user_id = l.winner_id) where status = 'completed';
 -- Matches from before this version never took any credits, so they are closed without a refund.
 update public.lobbies set status = 'cancelled' where status in ('open', 'in_progress');
 
@@ -115,6 +119,13 @@ begin
   return me;
 end $$;
 
+-- Credits that are in a pot right now and may still come back.
+create function public.held_credits(player uuid) returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce((select sum(l.bid_amount) from public.lobbies l join public.lobby_players p on p.lobby_id = l.id where p.user_id = player and l.status in ('open', 'in_progress')), 0)
+    + coalesce((select sum(t.entry_fee) from public.tournaments t join public.tournament_participants p on p.tournament_id = t.id where p.user_id = player and t.status in ('upcoming', 'live')), 0)
+    + coalesce((select sum(t.prize_pool) from public.tournaments t where t.host_id = player and t.status in ('upcoming', 'live')), 0);
+$$;
+
 -- The only place where a balance changes. The table's check stops it going below zero.
 create function public.move_credits(player uuid, change integer, reason text, lobby uuid default null, tournament uuid default null)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -184,7 +195,8 @@ begin
   perform public.move_credits(t.host_id, t.prize_pool, 'refund', null, cup);
 end $$;
 
--- Closes what players left hanging, so credits are never stuck.
+-- Closes what players left hanging, so credits are never stuck. When the others stay silent for two
+-- days, the answer given so far counts. A free-for-all needs at least two equal answers for that.
 create function public.close_overdue() returns void language plpgsql security definer set search_path = '' as $$
 declare m record;
 begin
@@ -192,12 +204,15 @@ begin
     perform public.call_off_match(m.id, 'not enough players joined');
   end loop;
   for m in
-    select l.id, min(v.winning_team) as pick, count(distinct v.winning_team) as picks, min(v.created_at) as first_vote, l.starts_at
+    select l.id, min(v.winning_team) as pick, count(distinct v.winning_team) as picks, count(v.team) as votes,
+      l.max_players / l.team_size as sides, min(v.created_at) as first_vote, l.starts_at
     from public.lobbies l left join public.match_votes v on v.lobby_id = l.id
     where l.id in (select id from public.lobbies where status = 'in_progress' and starts_at < now() - interval '2 days' for update skip locked)
     group by l.id
   loop
-    if m.picks = 1 and m.pick > 0 and m.first_vote < now() - interval '2 days' then perform public.finish_match(m.id, m.pick);
+    if m.picks = 1 and (m.sides = 2 or m.votes > 1) and m.first_vote < now() - interval '2 days' then
+      if m.pick = 0 then perform public.call_off_match(m.id, 'one side asked to stop and nobody objected');
+      else perform public.finish_match(m.id, m.pick); end if;
     elsif m.starts_at < now() - interval '7 days' then perform public.call_off_match(m.id, 'the players did not agree on a result');
     end if;
   end loop;
@@ -259,7 +274,7 @@ declare me uuid := public.current_player();
 begin
   return (select jsonb_build_object('id', id, 'name', name, 'college', college, 'email', email, 'credits', credits,
     'played', matches_played, 'won', matches_won, 'cups', tournaments_won, 'joinedAt', created_at,
-    'canTopUp', credits < 100 and not exists (select 1 from public.credit_entries e
+    'canTopUp', credits + public.held_credits(me) < 100 and not exists (select 1 from public.credit_entries e
       where e.user_id = me and e.kind = 'top_up' and e.created_at > now() - interval '1 day'),
     'unseen', (select count(*) from public.notifications n where n.user_id = me and not n.seen))
     from public.profiles where id = me);
@@ -278,7 +293,7 @@ create function public.claim_top_up() returns void language plpgsql security def
 declare me uuid := public.current_player(); balance integer;
 begin
   select credits into balance from public.profiles where id = me for update;
-  if balance >= 100 then raise exception 'Top-ups are for players with fewer than 100 credits'; end if;
+  if balance + public.held_credits(me) >= 100 then raise exception 'Top-ups are for players with fewer than 100 credits, counting those in open matches'; end if;
   if exists (select 1 from public.credit_entries where user_id = me and kind = 'top_up' and created_at > now() - interval '1 day') then
     raise exception 'You can top up once a day';
   end if;
@@ -501,7 +516,7 @@ begin
   end loop;
 end $$;
 
--- Both players must name the same winner. If they do not, the host decides.
+-- Both players must name the same winner. The host can decide when they disagree or do not show up.
 create function public.report_game(cup uuid, round_ integer, slot_ integer, winner_ uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := public.current_player(); t public.tournaments; g public.tournament_games; other uuid;
@@ -569,6 +584,7 @@ create function public.ping() returns boolean language sql stable security defin
 -- 4. Who may call what ----------------------------------------------------------------------------
 
 revoke execute on all functions in schema public from public, anon, authenticated;
+alter default privileges revoke execute on functions from public;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
 grant execute on function
   public.get_me(), public.update_profile(text, text), public.claim_top_up(),

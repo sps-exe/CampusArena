@@ -164,13 +164,52 @@ test('forgotten matches close themselves', async () => {
   assert.deepEqual(await Promise.all([ana, ben, cal].map(credits)), [450, 550, 500]);
 });
 
+test('silence counts as agreement after two days, except for a lone answer in a free-for-all', async () => {
+  const ffa = await matchOf(ana, { format: 'ffa', players: 4, stake: 10 });
+  const stopped = await matchOf(ana, { stake: 10 });
+  for (const p of [ben, cal, dev]) await callAs(p, 'join_match', { match: ffa });
+  await callAs(ben, 'join_match', { match: stopped });
+  await callAs(ana, 'vote_result', { match: ffa, pick: 1 });
+  await callAs(ana, 'vote_result', { match: stopped, pick: 0 });
+  const wait = () => pg.exec("update lobbies set starts_at = now() - interval '3 days'; update match_votes set created_at = now() - interval '3 days'");
+  const status = async (id) => (await callAs(dev, 'get_match', { match: id })).status;
+  await wait();
+  await callAs(dev, 'list_matches');
+  assert.deepEqual([await status(ffa), await status(stopped)], ['in_progress', 'cancelled']);
+  await callAs(ben, 'vote_result', { match: ffa, pick: 1 });
+  await wait();
+  await callAs(dev, 'list_matches');
+  assert.equal(await status(ffa), 'completed');
+});
+
+test('matches from before the new rules still show the right winner', async () => {
+  const old = await PGlite.create();
+  const { addPlayer: add, callAs: call } = await createDatabase({ create: async () => old }, [migrations[0]]);
+  const [x, y] = [await add('Xi', 'x@mit.edu', 'MIT'), await add('Yan', 'y@mit.edu', 'MIT')];
+  const { rows } = await old.query("insert into lobbies (title, game, host_id, bid_amount, status, winner_id) values ('Old game', 'Chess', $1, 0, 'completed', $2) returning id", [x, y]);
+  await old.query('insert into lobby_players (lobby_id, user_id) values ($1, $2), ($1, $3)', [rows[0].id, x, y]);
+  await old.exec(migrations[1]);
+  const [first] = await call(x, 'leaderboard');
+  assert.deepEqual([first.name, first.won], ['Yan', 1]);
+});
+
+test('functions added later are closed until someone opens them', async () => {
+  await pg.exec('create function public.later() returns int language sql as $$ select 1 $$');
+  await assert.rejects(callAs(ana, 'later'), /permission denied/);
+  await pg.exec('drop function public.later()');
+});
+
 test('a player who is nearly out of credits can top up once a day', async () => {
   await assert.rejects(callAs(ana, 'claim_top_up'), /fewer than 100/);
-  await matchOf(ana, { stake: 450 });
+  const id = await matchOf(ana, { stake: 450 });
+  await assert.rejects(callAs(ana, 'claim_top_up'), /counting those in open matches/);
+  assert.equal((await me(ana)).canTopUp, false);
+  await callAs(ben, 'join_match', { match: id });
+  for (const p of [ana, ben]) await callAs(p, 'vote_result', { match: id, pick: 2 });
   assert.equal((await me(ana)).canTopUp, true);
   await callAs(ana, 'claim_top_up');
   assert.equal(await credits(ana), 150);
-  await matchOf(ana, { stake: 100 });
+  await pg.query('update profiles set credits = 10 where id = $1', [ana]);
   await assert.rejects(callAs(ana, 'claim_top_up'), /once a day/);
 });
 

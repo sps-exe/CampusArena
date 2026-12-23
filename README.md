@@ -10,13 +10,13 @@ A place for college students to find someone to play: chess, table tennis, carro
 
 - Host or join a match: 1 v 1, 2 v 2, 4 v 4, or a free-for-all for 3 to 8 players
 - Agree on the details in a private match chat
-- Enter the result. The pot is paid only when the sides agree on who won
+- Enter the result. The pot is paid when the sides agree on who won
 - Run a knockout tournament for 4, 8 or 16 players, with a random bracket and a prize
 - Compare players by game, period and college, and see where every credit went
 
 ## How it works
 
-The React app never reads or changes a table. It can only call a short list of Postgres functions, and those functions hold every rule: who may join, what a stake costs, when a result counts. A player who edits the page or calls the API directly still cannot change a balance or claim a win alone.
+The React app never reads or changes a table. It can only call a short list of Postgres functions, and those functions hold every rule: who may join, what a stake costs, when a result counts. A player who edits the page or calls the API directly still cannot change a balance or decide a disputed match.
 
 ```
 React page  ->  Supabase API  ->  Postgres functions  ->  tables
@@ -53,7 +53,8 @@ For real accounts, create a [Supabase](https://supabase.com) project, run the fi
 
 - Sign-up accepts addresses ending in .edu, .edu.in, .ac.in and similar. It does not prove that someone still studies there.
 - Pages refresh every few seconds instead of instantly.
-- If two sides never agree on a result, the stakes are returned after a week.
+- If one side stays silent for two days, the other side's answer counts. If they never agree, the stakes are returned after a week.
+- In a tournament the host can decide a game, for example when a player does not show up.
 
 ## Team
 

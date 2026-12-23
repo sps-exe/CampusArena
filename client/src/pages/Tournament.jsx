@@ -54,7 +54,7 @@ export default function Tournament() {
             <div><h1>{cup.title}</h1><p>{gameName(cup.game)}, knockout. {when(cup.startsAt)}. Hosted by <Link to={`/players/${cup.host.id}`}>{hosting ? 'you' : cup.host.name}</Link>.</p></div>
             {cup.status === 'upcoming' && <div className="row">
               {hosting && <button type="button" className="button button-main" disabled={busy || cup.players.length < 2} onClick={() => run('start_tournament', { cup: id }, 'The bracket is drawn')}>Start the tournament</button>}
-              {(hosting || playing) && <button type="button" className="button" disabled={busy} onClick={() => run('leave_tournament', { cup: id }, hosting ? 'Tournament cancelled and credits returned' : 'You left and got your fee back')}>{hosting ? 'Cancel tournament' : 'Leave'}</button>}
+              {(hosting || playing) && <button type="button" className="button" disabled={busy} onClick={() => window.confirm(hosting ? 'Cancel this tournament? All credits are returned.' : 'Leave this tournament? You get your fee back.') && run('leave_tournament', { cup: id }, hosting ? 'Tournament cancelled and credits returned' : 'You left and got your fee back')}>{hosting ? 'Cancel tournament' : 'Leave'}</button>}
               {!hosting && !playing && <button type="button" className="button button-main" disabled={busy || cup.players.length >= cup.size} onClick={() => run('join_tournament', { cup: id }, 'You are signed up')}>{cup.players.length >= cup.size ? 'Full' : cup.fee ? `Sign up for ${credits(cup.fee)}` : 'Sign up for free'}</button>}
             </div>}
           </div>

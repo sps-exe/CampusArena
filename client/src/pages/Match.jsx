@@ -46,13 +46,13 @@ function Result({ match, action }) {
   return (
     <section className="panel result">
       <h2>Who won?</h2>
-      <p>{sides === 2 ? 'Both sides must give the same answer.' : 'More than half of the players must give the same answer.'} Then the pot is paid out.</p>
+      <p>{sides === 2 ? 'The pot is paid when both sides give the same answer.' : 'The pot is paid when more than half of the players give the same answer.'} Answers that nobody disputes count after two days.</p>
       <div className="answers">
         {teams.map((team) => <button key={team} type="button" className="button" aria-pressed={mine?.pick === team} disabled={action.busy} onClick={() => vote(team)}>{team === match.myTeam ? (match.teamSize > 1 ? 'We won' : 'I won') : `${sideName(match, team)} won`}</button>)}
         <button type="button" className="button" aria-pressed={mine?.pick === 0} disabled={action.busy} onClick={() => vote(0)}>Call it off, return the stakes</button>
       </div>
       {others.map((vote_) => <p key={vote_.team} className={mine && mine.pick !== vote_.pick ? 'warning' : ''}>{sideName(match, vote_.team)} answered: {name(vote_.pick)}.{mine && mine.pick !== vote_.pick && ' You disagree. Talk it over in the chat and change an answer.'}</p>)}
-      {mine && !others.length && <p role="status">Your answer: {name(mine.pick)}. Waiting for the other side. If they stay silent, it counts after two days.</p>}
+      {mine && !others.length && <p role="status">Your answer: {name(mine.pick)}. Waiting for {sides === 2 ? 'the other side' : 'the others'}.</p>}
     </section>
   );
 }
@@ -81,7 +81,7 @@ export default function Match() {
           <Board {...match} large meId={me.id} busy={action.busy} onJoin={match.status === 'open' && !match.myTeam ? (side) => action.run('join_match', { match: id, side }, 'You are in') : undefined} />
           <div className="page-head">
             <div><h1>{match.title}</h1><p>{gameName(match.game)}, {formatName(match)}. {when(match.startsAt)}.</p></div>
-            {match.status === 'open' && match.myTeam && <button type="button" className="button" disabled={action.busy} onClick={() => action.run('leave_match', { match: id }, hosting ? 'Match cancelled and stakes returned' : 'You left and got your stake back')}>{hosting ? 'Cancel match' : 'Leave match'}</button>}
+            {match.status === 'open' && match.myTeam && <button type="button" className="button" disabled={action.busy} onClick={() => window.confirm(hosting ? 'Cancel this match? Every stake is returned.' : 'Leave this match? You get your stake back.') && action.run('leave_match', { match: id }, hosting ? 'Match cancelled and stakes returned' : 'You left and got your stake back')}>{hosting ? 'Cancel match' : 'Leave match'}</button>}
             {match.status === 'open' && !match.myTeam && <button type="button" className="button button-main" disabled={action.busy} onClick={() => action.run('join_match', { match: id }, 'You are in')}>{match.stake ? `Join for ${credits(match.stake)}` : 'Join for free'}</button>}
           </div>
           {action.error && <p className="error" role="alert">{action.error}</p>}

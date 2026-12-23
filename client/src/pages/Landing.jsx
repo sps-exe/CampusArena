@@ -66,7 +66,7 @@ export default function Landing() {
             <li><Board {...duel} game="Carrom" players={[RIYA, YOU]} />
               <h3>Meet and play</h3><p>The match gets its own chat, so you can agree on a table, a room code or a time.</p></li>
             <li><Board {...duel} game="Carrom" players={[RIYA, YOU]} winningTeam={2} />
-              <h3>Agree on the result</h3><p>Both sides say who won. The pot is paid only when the answers match, so nobody can claim a win alone.</p></li>
+              <h3>Agree on the result</h3><p>Both sides say who won. The pot is paid when the answers match. If someone stays silent for two days, the other answer counts.</p></li>
           </ol>
         </div></section>
 

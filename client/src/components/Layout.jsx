@@ -10,12 +10,17 @@ function Notifications({ unseen }) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   const box = useRef(null);
+  const bell = useRef(null);
   const open = items !== null || error !== '';
   const close = () => { setItems(null); setError(''); };
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => event.key === 'Escape' && close();
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      close();
+      bell.current.focus();
+    };
     const onPointer = (event) => !box.current.contains(event.target) && close();
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onPointer);
@@ -34,7 +39,7 @@ function Notifications({ unseen }) {
 
   return (
     <div className="notifications" ref={box}>
-      <button type="button" className="icon-button" onClick={toggle} aria-expanded={open} aria-label={unseen ? `Notifications, ${unseen} new` : 'Notifications'}>
+      <button type="button" ref={bell} className="icon-button" onClick={toggle} aria-expanded={open} aria-label={unseen ? `Notifications, ${unseen} new` : 'Notifications'}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" /><path d="M10 22h4" strokeLinecap="round" />
         </svg>

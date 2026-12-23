@@ -15,7 +15,7 @@
   background: var(--ground);
 }
 
-body { min-height: 100vh; font-size: 1rem; line-height: 1.5; overflow-wrap: break-word; }
+body { min-height: 100vh; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
 h1, h2, h3, .brand, .pot strong, .wallet-total strong { font-stretch: 125%; font-weight: 800; line-height: 1.1; letter-spacing: -.015em; text-wrap: balance; }
 h1 { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.5rem); }
 h2 { font-size: 1.3rem; }
@@ -92,7 +92,7 @@ main.wrap > .split > section { margin-top: 0; }
 .disc-big { --disc: 84px; color: #fff; background: var(--crimson); flex: none; }
 .spot { position: absolute; display: grid; justify-items: center; transform: translate(-50%, -50%); color: var(--ink); background: none; border: 0; padding: 0; }
 .spot .disc { box-shadow: 0 0 0 .5cqw #fff, 0 0 0 1.1cqw var(--ink); }
-.spot-name { margin-top: 2.2cqw; padding: 0 .5em; font-size: clamp(.7rem, 3.7cqw, 1rem); font-weight: 650; line-height: 1.5; white-space: nowrap; background: #fff; border-radius: 4px; }
+.spot-name { max-width: 30cqw; overflow: hidden; text-overflow: ellipsis; margin-top: 2.2cqw; padding: 0 .5em; font-size: clamp(.7rem, 3.7cqw, 1rem); font-weight: 650; line-height: 1.5; white-space: nowrap; background: #fff; border-radius: 4px; }
 .me .disc { color: #fff; background: var(--crimson); }
 .lost { opacity: .55; }
 .won .disc { box-shadow: 0 0 0 .5cqw #fff, 0 0 0 1.9cqw var(--coin); }
@@ -102,7 +102,17 @@ main.wrap > .split > section { margin-top: 0; }
 .pot { position: absolute; left: 50%; top: 50%; display: grid; place-content: center; justify-items: center; width: 19cqw; height: 19cqw; min-width: 58px; min-height: 58px; max-width: 128px; max-height: 128px; transform: translate(-50%, -50%); line-height: 1.05; color: #3f2b00; background: var(--coin); border-radius: 50%; box-shadow: inset 0 0 0 .8cqw var(--coin), inset 0 0 0 1.3cqw #fff; }
 .pot strong { font-size: clamp(.95rem, 5.4cqw, 1.9rem); }
 .pot span { font-size: clamp(.58rem, 2.3cqw, .8rem); font-weight: 600; }
-.board-crowded .pot { width: 16cqw; height: 16cqw; }
+.board-crowded .pot { width: 16cqw; height: 16cqw; min-width: 50px; min-height: 50px; }
+.pot-long strong { font-size: clamp(.8rem, 4.3cqw, 1.6rem); }
+/* Six or more players: only the discs fit, and the names are in the list below */
+.board-full { --disc: 10cqw; }
+.board-large.board-full { --disc: clamp(30px, 7.5cqw, 60px); }
+.board-full .spot-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.board-full .spot-open .disc { min-width: 34px; min-height: 34px; font-size: .7rem; }
+.board-full .spot-open::after { content: ''; position: absolute; inset: -6px; }
+@container (min-width: 700px) {
+  .board-full .spot-name { position: static; width: auto; height: auto; max-width: 15cqw; overflow: hidden; text-overflow: ellipsis; clip-path: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .landing .hero-board .me .disc { animation: land .35s cubic-bezier(.2, 1.4, .4, 1); }
   @keyframes land { from { transform: scale(2.2); opacity: 0; } }
@@ -279,3 +289,7 @@ main.wrap > .board-large, .cup-banner { max-height: 440px; width: 100%; margin-b
   .top nav + .top-end { gap: 2px; }
   .top .brand:has(~ nav) { font-size: 0; gap: 0; }
 }
+.row-center { justify-content: center; }
+h1:focus { outline: none; }
+.standings th:nth-child(2), .ledger p, .page-head > div { min-width: 0; }
+.standings thead th { overflow-wrap: normal; }

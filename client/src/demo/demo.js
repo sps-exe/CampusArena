@@ -58,6 +58,7 @@ export async function openDemo() {
   for (const player of [you, meera, ishaan, arjun, zoya, nikhil]) await callAs(player, 'join_tournament', { cup: live });
   await callAs(kabir, 'start_tournament', { cup: live });
 
+  await pg.query('update profiles set credits = 5000 where id <> $1', [you]); // so they can match any stake
   await pg.query(`update notifications set seen = true where id not in (select id from notifications where user_id = $1 order by id desc limit 2)`, [you]);
   await pg.query("update credit_entries set created_at = now() - interval '14 days' where kind = 'welcome'");
 

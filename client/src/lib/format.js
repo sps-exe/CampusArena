@@ -24,8 +24,15 @@ export function inputDate(value) {
   return local.toISOString().slice(0, 16);
 }
 
+/** The first name, or as much more as it takes to tell two players apart. */
+export function shortName(player, players) {
+  const same = (pick) => players.filter((other) => pick(other) === pick(player)).length > 1;
+  if (!same(firstName)) return firstName(player);
+  return same((other) => other.name) ? `${player.name} (side ${player.team})` : player.name;
+}
+
 /** Names of the sides of a match: "Riya and Dev", or "Side 2" while it is empty. */
 export function sideName(match, team) {
-  const names = match.players.filter((player) => player.team === team).map(firstName);
+  const names = match.players.filter((player) => player.team === team).map((player) => shortName(player, match.players));
   return names.length ? names.join(' and ') : `Side ${team}`;
 }
