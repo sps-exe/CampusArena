@@ -56,7 +56,7 @@ export default function Landing() {
         <section className="band"><div className="wrap"><h2>It is this easy</h2><HowItWorks />
           <div className="row row-center"><button type="button" className="button button-main button-big" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button></div></div></section>
       </main>
-      <footer className="wrap"><p>A student project by Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and kshlgrg.</p><a href="https://github.com/sps-exe/CampusArena">Source code</a></footer>
+      <footer className="wrap"><p>Made by Shaurya Pratap Singh. The first version was a team project with Aujasya Rajput, Aryan Singh Damara and kshlgrg.</p><a href="https://github.com/sps-exe/CampusArena">Source code</a></footer>
     </div>
   );
 }
