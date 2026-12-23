@@ -4,6 +4,7 @@ import { useData } from '../lib/useData';
 import { gameName } from '../lib/games';
 import { coins, when } from '../lib/format';
 import Load from '../components/Load';
+import Prize from '../components/Prize';
 import Surface from '../components/Surface';
 
 const GROUPS = [['upcoming', 'You can join these'], ['live', 'Being played now'], ['completed', 'Finished']];
@@ -23,7 +24,7 @@ export default function Tournaments() {
             const prize = cup.prize + cup.fee * cup.players.length;
             return (
               <article key={cup.id} className="match-card">
-                <div className="board"><Surface game={cup.game} />{prize > 0 && <div className="prize"><strong>{prize.toLocaleString()}</strong><span>to win</span></div>}</div>
+                <div className="board"><Surface game={cup.game} /><Prize amount={prize} /></div>
                 <div className="match-info">
                   <h3><Link to={`/tournaments/${cup.id}`}>{cup.title}</Link></h3>
                   <p>{gameName(cup.game)}. {when(cup.startsAt)}</p>

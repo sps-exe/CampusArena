@@ -84,7 +84,7 @@ export default function Layout({ children }) {
       </div></header>
       <main id="main" className="wrap">{children}</main>
       <dialog ref={help} aria-labelledby="help-title" onClick={(event) => event.target === help.current && help.current.close()}>
-        <h2 id="help-title">How does this work?</h2><HowItWorks />
+        <h2 id="help-title" tabIndex={-1} autoFocus>How does this work?</h2><HowItWorks />
         <form method="dialog"><button className="button button-main">Got it</button></form>
       </dialog>
     </>

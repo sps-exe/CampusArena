@@ -44,7 +44,8 @@ const Password = ({ label = 'Password', isNew }) => {
 
 export function LogIn() {
   const { status } = useSession();
-  const from = useLocation().state?.from ?? '/matches';
+  const wanted = useLocation().state?.from ?? '/matches';
+  const from = wanted.startsWith('/players/') ? '/matches' : wanted; // it may be the page of whoever used this device before
   const [forgot, setForgot] = useState(false);
   const [email, setEmail] = useState('');
   const form = useForm(async ({ password }) => {
