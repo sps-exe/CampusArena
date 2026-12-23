@@ -4,7 +4,8 @@ import { useSession } from '../lib/api';
 import { useAction } from '../lib/useData';
 import { gameName } from '../lib/games';
 import { coins, when } from '../lib/format';
-import { coinQuestion, gameQuestion, timeQuestion } from '../lib/questions';
+import { NAME, NAME_HINT, coinQuestion, gameQuestion, timeQuestion } from '../lib/questions';
+import Prize from '../components/Prize';
 import Surface from '../components/Surface';
 import Wizard from '../components/Wizard';
 
@@ -13,11 +14,11 @@ export default function NewTournament() {
   const navigate = useNavigate();
   const { run, busy, error } = useAction();
   const [form, setForm] = useState({ game: 'Chess', title: '', size: 8, fee: 0, prize: 0, starts: null, rules: '', askFee: false, askPrize: false, askTime: false });
-  const set = (changes) => setForm((old) => ({ ...old, ...changes }));
+  const set = (changes) => setForm((old) => ({ ...old, ...changes, answered: true }));
 
   const questions = [
     gameQuestion(set),
-    { title: 'What is the cup called?', input: <input key="title" aria-label="Name of the cup" value={form.title} onChange={(e) => set({ title: e.target.value })} required minLength={3} maxLength={60} placeholder="Winter chess cup" /> },
+    { title: 'What is the cup called?', input: <input key="title" aria-label="Name of the cup" value={form.title} onChange={(e) => set({ title: e.target.value })} required minLength={3} pattern={NAME} title={NAME_HINT} maxLength={60} placeholder="Winter chess cup" /> },
     { title: 'How many players can join?', options: [4, 8, 16].map((n) => ({ label: `${n} players`, value: n })), pick: (size) => set({ size }) },
     ...coinQuestion({ title: 'How many coins to join?', hint: 'Every player puts in the same. The winner of the cup gets them all.', most: 500, value: form.fee, asked: form.askFee, set, name: 'fee', flag: 'askFee', free: 'Free' }),
     ...coinQuestion({ title: 'Do you want to add coins to the prize?', hint: `These come from you. You have ${coins(me.credits)}.`, most: Math.min(5000, me.credits), value: form.prize, asked: form.askPrize, set, name: 'prize', flag: 'askPrize', free: 'No' }),
@@ -31,9 +32,9 @@ export default function NewTournament() {
   };
 
   return (
-    <Wizard questions={questions}>
+    <Wizard questions={questions} ready={form.answered}>
       <h1>Ready?</h1>
-      <div className="board board-large"><Surface game={form.game} /><div className="prize"><strong>{(form.prize + form.fee * form.size).toLocaleString()}</strong><span>if full</span></div></div>
+      <div className="board board-large"><Surface game={form.game} /><Prize amount={form.prize + form.fee * form.size} label="if full" /></div>
       <ul className="summary">
         <li>{form.title}: {gameName(form.game)}, up to {form.size} players</li>
         <li>{form.starts && when(form.starts)}{form.rules && `, ${form.rules}`}</li>

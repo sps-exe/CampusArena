@@ -1,21 +1,25 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useSession } from '../lib/api';
+import { refreshMe, useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
 import { gameName } from '../lib/games';
 import { coins, firstName, when } from '../lib/format';
 import Face from '../components/Face';
 import Load from '../components/Load';
+import Prize from '../components/Prize';
 import Steps from '../components/Steps';
 import Surface from '../components/Surface';
 
 const roundName = (round, rounds) => ['Final', 'Semi-finals', 'Quarter-finals'][rounds - round] ?? `Round ${round}`;
 
-function Pair({ game, meId, busy, votes, onPick }) {
-  return <div className="pick-winner">{[game.player1, game.player2].map((player) => (
+function Pair({ game, meId, busy, votes, answers, onPick }) {
+  const said = [[game.player1, game.vote1], [game.player2, game.vote2]].filter(([, vote]) => vote)
+    .map(([player, vote]) => `${firstName(player)} says ${vote === player.id ? '“I won”' : '“I lost”'}`);
+  return <>{answers && <p className="lead">{said.length ? `${said.join('. ')}.` : 'No answers yet.'}</p>}<div className="pick-winner">{[game.player1, game.player2].map((player) => (
     <button key={player.id} type="button" disabled={busy} aria-pressed={votes === player.id} onClick={() => onPick(game, player)}>
       <span className="faces"><Face player={player} /></span><strong>{player.id === meId ? 'I won' : `${player.name} won`}</strong>
     </button>
-  ))}</div>;
+  ))}</div></>;
 }
 
 function MyGame({ game, meId, busy, onPick }) {
@@ -37,6 +41,8 @@ export default function Tournament() {
   const me = useSession((s) => s.me);
   const data = useData('get_tournament', { cup: id }, 5000);
   const { run, busy, error } = useAction(data.refresh);
+  const status = data.data?.status;
+  useEffect(() => { if (status) refreshMe().catch(() => {}); }, [status]);
   const pick = (game, player) => run('report_game', { cup: id, round_: game.round, slot_: game.slot, winner_: player.id });
 
   return (
@@ -58,12 +64,12 @@ export default function Tournament() {
           <p className="lead">{gameName(cup.game)}. {when(cup.startsAt)}{cup.rules && `. ${cup.rules}`}</p>
           {cup.status !== 'cancelled' && <Steps steps={['Players join', 'Play your games', 'The winner gets the prize']} current={step} />}
           <div className="match-page">
-            <div className="board board-large"><Surface game={cup.game} />{prize > 0 && <div className="prize"><strong>{prize.toLocaleString()}</strong><span>to win</span></div>}</div>
+            <div className="board board-large"><Surface game={cup.game} /><Prize amount={prize} /></div>
             <section className="panel what-now">
               {cup.status === 'cancelled' && <><h2>This cup was called off</h2><p className="lead">Everyone got their coins back.</p></>}
-              {cup.winner && <><span className="faces champion"><Face player={cup.winner} /></span><h2>{cup.winner.id === me.id ? 'You won the cup!' : `${cup.winner.name} won the cup!`}</h2>{prize > 0 && <p className="lead">The prize was {coins(prize)}.</p>}</>}
+              {cup.winner && <div className="champion-box"><span className="faces champion"><Face player={cup.winner} /></span><h2>{cup.winner.id === me.id ? 'You won the cup!' : `${cup.winner.name} won the cup!`}</h2>{prize > 0 && <p className="lead">The prize was {coins(prize)}.</p>}</div>}
               {cup.status === 'live' && (mine ? <MyGame game={mine} meId={me.id} busy={busy} onPick={pick} />
-                : hosting ? <><h2>You are the referee</h2><p className="lead">{ready.length ? 'Players say who won. If they do not agree or do not come, you choose here:' : 'All good. Nothing to do now.'}</p>{ready.map((game) => <Pair key={`${game.round}-${game.slot}`} game={game} meId={me.id} busy={busy} onPick={(g, player) => window.confirm(`Is ${player.name} the winner? You cannot change this later.`) && pick(g, player)} />)}</>
+                : hosting ? <><h2>You are the referee</h2><p className="lead">{ready.length ? 'Players say who won. If they do not agree or do not come, you choose here:' : 'All good. Nothing to do now.'}</p>{ready.map((game) => <Pair key={`${game.round}-${game.slot}`} answers game={game} meId={me.id} busy={busy} onPick={(g, player) => window.confirm(`Is ${player.name} the winner? You cannot change this later.`) && pick(g, player)} />)}</>
                 : <h2>{lost ? 'You are out. Well played!' : playing ? 'Wait for your next game' : 'This cup is being played'}</h2>)}
               {cup.status === 'upcoming' && (hosting
                 ? <><h2>{cup.players.length < 2 ? 'Waiting for players…' : `${cup.players.length} players are here`}</h2><p className="lead">{cup.players.length < 2 ? 'You need at least 2 players to start.' : 'Start when everyone is here.'}</p>
