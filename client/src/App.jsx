@@ -1,105 +1,78 @@
-// App.jsx — root component. Sets up routing, navbar, and toast notifications.
-// All page components are lazy-loaded so the initial bundle stays small.
-// Each page is only downloaded when the user first navigates to it.
-
-import { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
-import { supabase } from './lib/supabase';
-import useAuthStore from './store/authStore';
-
-import ProtectedRoute from './components/layout/ProtectedRoute';
-
-// Public pages — loaded immediately (small, needed before auth check)
-import Landing  from './pages/Landing';
-import Login    from './pages/Login';
-import Signup   from './pages/Signup';
+import { useEffect } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { restoreSession, startDemo, useSession } from './lib/api';
+import Layout from './components/Layout';
+import Landing from './pages/Landing';
+import { LogIn, NewPassword, SignUp } from './pages/Account';
+import Matches from './pages/Matches';
+import NewMatch from './pages/NewMatch';
+import Match from './pages/Match';
+import Tournaments from './pages/Tournaments';
+import NewTournament from './pages/NewTournament';
+import Tournament from './pages/Tournament';
+import Leaderboard from './pages/Leaderboard';
+import Wallet from './pages/Wallet';
+import Player from './pages/Player';
 import NotFound from './pages/NotFound';
 
-// Authenticated pages — lazy-loaded (only downloaded when the user navigates there)
-const Dashboard         = lazy(() => import('./pages/Dashboard'));
-const BrowseLobbies     = lazy(() => import('./pages/BrowseLobbies'));
-const LobbyDetail       = lazy(() => import('./pages/LobbyDetail'));
-const CreateLobby       = lazy(() => import('./pages/CreateLobby'));
-const BrowseTournaments = lazy(() => import('./pages/BrowseTournaments'));
-const CreateTournament  = lazy(() => import('./pages/CreateTournament'));
-const TournamentDetail  = lazy(() => import('./pages/TournamentDetail'));
-const Leaderboard       = lazy(() => import('./pages/Leaderboard'));
-const Profile           = lazy(() => import('./pages/Profile'));
-const Wallet            = lazy(() => import('./pages/Wallet'));
+function PlayersOnly() {
+  const status = useSession((s) => s.status);
+  const { pathname } = useLocation();
+  if (status === 'loading') return <p className="page-loading" role="status">Opening CampusArena…</p>;
+  if (status === 'offline') return (
+    <main className="wrap"><div className="empty"><p>The CampusArena server could not be reached. Check your connection and try again.</p>
+      <div className="row row-center"><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={() => startDemo()}>Open the demo</button></div></div></main>
+  );
+  if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname }} replace />;
+  return <Layout><Outlet /></Layout>;
+}
 
-// Minimal spinner shown while a lazy page chunk is downloading
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center">
-    <div className="w-8 h-8 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
-  </div>
-);
+const TITLES = { matches: 'Matches', tournaments: 'Tournaments', leaderboard: 'Leaderboard', wallet: 'Wallet', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
 
-const App = () => {
+function NewPage() {
+  const { pathname } = useLocation();
   useEffect(() => {
-    // Restore session from localStorage on first load
-    useAuthStore.getState().loadUser();
+    window.scrollTo(0, 0);
+    const [, section, id] = pathname.split('/');
+    const title = id === 'new' ? `Host a ${section === 'matches' ? 'match' : 'tournament'}` : TITLES[section];
+    document.title = title ? `${title} | CampusArena` : 'CampusArena';
+  }, [pathname]);
+  return null;
+}
 
-    // Keep state in sync when the user logs in/out in another tab
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') {
-        useAuthStore.setState({ user: null, session: null, isAuthenticated: false });
-      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        useAuthStore.getState().loadUser();
-      }
-    });
+let restored = false;
 
-    return () => subscription?.unsubscribe();
+export default function App() {
+  const notice = useSession((s) => s.notice);
+  useEffect(() => {
+    if (!restored) restoreSession();
+    restored = true;
   }, []);
 
   return (
     <BrowserRouter>
-
-      {/* Global toast notifications */}
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          duration: 3500,
-          style: {
-            background: '#321318',
-            color: '#f4f4f5',
-            border: '1px solid rgba(180,40,40,0.3)',
-            borderRadius: '12px',
-            fontSize: '14px',
-            fontFamily: 'Inter, sans-serif',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-          },
-          success: { iconTheme: { primary: '#4CAF50', secondary: '#321318' } },
-          error:   { iconTheme: { primary: '#ef4444', secondary: '#321318' } },
-        }}
-      />
-
-      {/* Suspense wraps all lazy routes — shows the spinner while the chunk loads */}
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
-          {/* Public — anyone can visit */}
-          <Route path="/"       element={<Landing />} />
-          <Route path="/login"  element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-
-          {/* Protected — redirects to /login if not authenticated */}
-          <Route path="/dashboard"       element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-          <Route path="/lobbies"         element={<ProtectedRoute><BrowseLobbies /></ProtectedRoute>} />
-          <Route path="/lobbies/create"  element={<ProtectedRoute><CreateLobby /></ProtectedRoute>} />
-          <Route path="/lobbies/:id"     element={<ProtectedRoute><LobbyDetail /></ProtectedRoute>} />
-          <Route path="/tournaments"     element={<ProtectedRoute><BrowseTournaments /></ProtectedRoute>} />
-          <Route path="/tournaments/create"   element={<ProtectedRoute><CreateTournament /></ProtectedRoute>} />
-          <Route path="/tournaments/:id"      element={<ProtectedRoute><TournamentDetail /></ProtectedRoute>} />
-          <Route path="/leaderboard"     element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
-          <Route path="/profile"         element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="/wallet"          element={<ProtectedRoute><Wallet /></ProtectedRoute>} />
-
-          {/* 404 fallback */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
+      <NewPage />
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<LogIn />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/new-password" element={<NewPassword />} />
+        <Route element={<PlayersOnly />}>
+          <Route path="/matches" element={<Matches />} />
+          <Route path="/matches/new" element={<NewMatch />} />
+          <Route path="/matches/:id" element={<Match />} />
+          <Route path="/tournaments" element={<Tournaments />} />
+          <Route path="/tournaments/new" element={<NewTournament />} />
+          <Route path="/tournaments/:id" element={<Tournament />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/wallet" element={<Wallet />} />
+          <Route path="/players/:id" element={<Player />} />
+        </Route>
+        <Route path="/dashboard" element={<Navigate to="/matches" replace />} />
+        <Route path="/lobbies/*" element={<Navigate to="/matches" replace />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <div className={`notice${notice ? ' show' : ''}`} role="status">{notice}</div>
     </BrowserRouter>
   );
-};
-
-export default App;
+}

@@ -1,4 +1,8 @@
 {
-  "buildCommand": "cd client && npm install && npm run build",
-  "outputDirectory": "client/dist"
+  "framework": null,
+  "installCommand": "cd client && npm ci",
+  "buildCommand": "cd client && npm test && npm run build",
+  "outputDirectory": "client/dist",
+  "crons": [{ "path": "/api/ping", "schedule": "0 4 * * *" }],
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

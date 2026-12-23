@@ -1,8 +1,0 @@
-{
-  "name": "campusarena",
-  "framework": "vite",
-  "rewrites": [
-    { "source": "/publicevents", "destination": "/tournaments" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
