@@ -13,7 +13,7 @@ const supabase = url && key ? createClient(url, key, { auth: { storageKey: SESSI
 let demo = null;
 let visit = 0; // goes up at every login and logout, so late answers from before are ignored
 
-const OFFLINE = 'The CampusArena server could not be reached. Check your connection and try again.';
+const OFFLINE = 'CampusArena does not answer right now. Check your internet and try again.';
 
 function explain(error) {
   if (error.code === 'P0001') return new Error(error.message); // written for players in the SQL files
@@ -29,7 +29,7 @@ export const useSession = create(() => ({ status: 'loading', me: null, notice: '
 
 /** Runs one of the functions in supabase/migrations. */
 export async function call(name, args = {}) {
-  if (!demo && !supabase) throw new Error('Accounts are not set up on this copy of CampusArena. Try the demo instead.');
+  if (!demo && !supabase) throw new Error('Accounts are switched off here. You can still try the game from the first page.');
   try {
     if (demo) return await demo.call(name, args);
     const { data, error } = await supabase.rpc(name, args);
@@ -68,7 +68,7 @@ function closeDemo() {
 }
 
 async function auth(action) {
-  if (!supabase) throw new Error('Accounts are not set up on this copy of CampusArena. Try the demo instead.');
+  if (!supabase) throw new Error('Accounts are switched off here. You can still try the game from the first page.');
   const { data, error } = await action(supabase.auth);
   if (error) throw explain(error);
   return data;
@@ -117,7 +117,7 @@ export async function restoreSession() {
   try {
     if (sessionStorage.getItem('demo')) {
       await startDemo();
-      return showNotice('The demo started again from the beginning.');
+      return showNotice('Practice started again from the beginning.');
     }
     const { data, error } = supabase ? await supabase.auth.getSession() : { data: {} };
     if (data.session) return await refreshMe();

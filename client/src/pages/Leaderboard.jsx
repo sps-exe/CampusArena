@@ -3,7 +3,11 @@ import { Link } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useData } from '../lib/useData';
 import { GAMES, gameName } from '../lib/games';
+import { firstName } from '../lib/format';
+import Face from '../components/Face';
 import Load from '../components/Load';
+
+const wins = (n) => `${n} ${n === 1 ? 'win' : 'wins'}`;
 
 export default function Leaderboard() {
   const me = useSession((s) => s.me);
@@ -14,24 +18,20 @@ export default function Leaderboard() {
 
   return (
     <>
-      <div className="page-head"><h1>Leaderboard</h1></div>
+      <div className="page-head"><div><h1>Winners</h1><p className="lead">Who wins the most games?</p></div></div>
       <div className="filters">
-        <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Game"><option value="">Every game</option>{GAMES.map((name) => <option key={name} value={name}>{gameName(name)}</option>)}</select>
-        <select value={days} onChange={(e) => setDays(e.target.value)} aria-label="Period"><option value="">All time</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select>
+        <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Game"><option value="">All games</option>{GAMES.map((name) => <option key={name} value={name}>{gameName(name)}</option>)}</select>
+        <select value={days} onChange={(e) => setDays(e.target.value)} aria-label="Time"><option value="">Since the beginning</option><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select>
         <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Only my college</label>
       </div>
-      <Load from={board}>{(players) => players.length === 0
-        ? <div className="empty"><p>No finished matches here yet.</p><Link className="button" to="/matches">Find a match</Link></div>
-        : <table className="standings">
-          <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Won</th><th scope="col">Played</th><th scope="col">Win rate</th></tr></thead>
-          <tbody>{players.map((player) => {
-            const placed = players.findIndex((other) => other.won === player.won && other.played === player.played) + 1;
-            return <tr key={player.id} className={player.id === me.id ? 'me' : ''}>
-              <td>{placed}</td><th scope="row"><Link to={`/players/${player.id}`}>{player.name}{player.id === me.id && ' (you)'}</Link><span>{player.college}</span></th>
-              <td>{player.won}</td><td>{player.played}</td><td>{Math.round(player.won / player.played * 100)}%</td>
-            </tr>;
-          })}</tbody>
-        </table>}</Load>
+      <Load from={board}>{(all) => {
+        const players = all.filter((player) => player.won > 0);
+        if (!players.length) return <div className="empty"><p>No winners here yet. It could be you!</p><Link className="button button-main" to="/matches">Play a game</Link></div>;
+        return <>
+          <ol className="podium">{players.slice(0, 3).map((player, i) => <li key={player.id} className={`place-${i + 1}`}><Link to={`/players/${player.id}`}><Face player={player} /><strong>{player.id === me.id ? 'You' : firstName(player)}</strong><span>{wins(player.won)}</span></Link><b>{i + 1}</b></li>)}</ol>
+          {players.length > 3 && <ol className="ranking" start={4}>{players.slice(3).map((player, i) => <li key={player.id} className={player.id === me.id ? 'mine' : ''}><b>{i + 4}</b><Face player={player} /><p><Link to={`/players/${player.id}`}>{player.id === me.id ? 'You' : player.name}</Link><span>{player.college}</span></p><strong>{wins(player.won)}</strong></li>)}</ol>}
+        </>;
+      }}</Load>
     </>
   );
 }

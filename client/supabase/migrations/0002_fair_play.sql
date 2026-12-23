@@ -132,7 +132,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 begin
   if change = 0 then return; end if;
   update public.profiles set credits = credits + change where id = player and credits + change >= 0;
-  if not found then raise exception 'You do not have enough credits'; end if;
+  if not found then raise exception 'You do not have enough coins'; end if;
   insert into public.credit_entries (user_id, amount, kind, lobby_id, tournament_id) values (player, change, reason, lobby, tournament);
 end $$;
 
@@ -241,7 +241,7 @@ begin
   for p in select user_id from public.tournament_participants where tournament_id = cup order by user_id loop
     update public.profiles set tournaments_played = tournaments_played + 1,
       tournaments_won = tournaments_won + (p.user_id = player)::integer where id = p.user_id;
-    perform public.notify_player(p.user_id, case when p.user_id = player then format('You won the tournament "%s"', t.title)
+    perform public.notify_player(p.user_id, case when p.user_id = player then format('You won the cup "%s"', t.title)
       else format('"%s" has a champion', t.title) end, '/tournaments/' || cup);
   end loop;
   perform public.move_credits(player, pot, 'prize', null, cup);
@@ -253,7 +253,7 @@ $$;
 
 create function public.match_card(m public.lobbies) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', m.id, 'title', m.title, 'game', m.game, 'stake', m.bid_amount, 'size', m.max_players,
-    'teamSize', m.team_size, 'status', m.status, 'startsAt', m.starts_at, 'finishedAt', m.finished_at, 'winningTeam', m.winning_team,
+    'teamSize', m.team_size, 'status', m.status, 'startsAt', m.starts_at, 'finishedAt', m.finished_at, 'winningTeam', m.winning_team, 'rules', m.rules,
     'host', public.player_card(m.host_id),
     'players', coalesce((select jsonb_agg(public.player_card(p.user_id) || jsonb_build_object('team', p.team) order by p.team, p.joined_at)
       from public.lobby_players p where p.lobby_id = m.id), '[]'));
@@ -293,7 +293,7 @@ create function public.claim_top_up() returns void language plpgsql security def
 declare me uuid := public.current_player(); balance integer;
 begin
   select credits into balance from public.profiles where id = me for update;
-  if balance + public.held_credits(me) >= 100 then raise exception 'Top-ups are for players with fewer than 100 credits, counting those in open matches'; end if;
+  if balance + public.held_credits(me) >= 100 then raise exception 'Top-ups are for players with fewer than 100 coins, counting those in open games'; end if;
   if exists (select 1 from public.credit_entries where user_id = me and kind = 'top_up' and created_at > now() - interval '1 day') then
     raise exception 'You can top up once a day';
   end if;
@@ -315,7 +315,7 @@ begin
   select * into m from public.lobbies where id = match;
   if not found then return null; end if;
   select team into mine from public.lobby_players where lobby_id = match and user_id = me;
-  return public.match_card(m) || jsonb_build_object('rules', m.rules, 'myTeam', mine)
+  return public.match_card(m) || jsonb_build_object('myTeam', mine)
     || case when mine is null then '{}' else jsonb_build_object(
       'votes', coalesce((select jsonb_agg(jsonb_build_object('team', team, 'pick', winning_team)) from public.match_votes where lobby_id = match), '[]'),
       'messages', coalesce((select jsonb_agg(x order by (x->>'id')::bigint) from (select jsonb_build_object('id', c.id, 'body', c.body, 'at', c.created_at,
@@ -333,13 +333,13 @@ begin
   elsif format is distinct from 'ffa' or players is null or players not between 3 and 8 then raise exception 'Choose a format, with 3 to 8 players for free-for-all';
   end if;
   title := public.clean_text(title, 60, 'The title');
-  if char_length(title) < 3 then raise exception 'Give the match a title of at least 3 characters'; end if;
-  if stake is null or stake not between 0 and 500 then raise exception 'The stake must be between 0 and 500 credits'; end if;
+  if char_length(title) < 3 then raise exception 'Give the game a title of at least 3 characters'; end if;
+  if stake is null or stake not between 0 and 500 then raise exception 'The number of coins must be between 0 and 500'; end if;
   if starts_at is null or starts_at < now() - interval '5 minutes' or starts_at > now() + interval '60 days' then
     raise exception 'Choose a start time within the next 60 days';
   end if;
   if (select count(*) from public.lobbies l where l.host_id = me and l.status = 'open') >= 5 then
-    raise exception 'You already have 5 open matches. Fill or cancel one first';
+    raise exception 'You already have 5 open games. Fill or cancel one first';
   end if;
   insert into public.lobbies (title, game, host_id, bid_amount, max_players, team_size, starts_at, rules)
   values (title, game, me, stake, players, side, starts_at, public.clean_text(rules, 500, 'The rules')) returning id into made;
@@ -352,9 +352,9 @@ create function public.join_match(match uuid, side integer default null) returns
 declare me uuid := public.current_player(); m public.lobbies; joined integer; p record; my_name text;
 begin
   select * into m from public.lobbies where id = match for update;
-  if not found then raise exception 'This match no longer exists'; end if;
-  if exists (select 1 from public.lobby_players where lobby_id = match and user_id = me) then raise exception 'You are already in this match'; end if;
-  if m.status <> 'open' then raise exception 'This match is no longer open'; end if;
+  if not found then raise exception 'This game no longer exists'; end if;
+  if exists (select 1 from public.lobby_players where lobby_id = match and user_id = me) then raise exception 'You are already in this game'; end if;
+  if m.status <> 'open' then raise exception 'This game is no longer open'; end if;
   if side is null then
     select n into side from generate_series(1, m.max_players / m.team_size) n
     order by (select count(*) from public.lobby_players where lobby_id = match and team = n), n limit 1;
@@ -370,7 +370,7 @@ begin
   if joined = m.max_players then update public.lobbies set status = 'in_progress' where id = match; end if;
   for p in select user_id from public.lobby_players where lobby_id = match and user_id <> me loop
     perform public.notify_player(p.user_id, case when joined = m.max_players
-      then format('"%s" is full. Agree on the details in the match chat', m.title)
+      then format('"%s" is full. Agree on the details in the game chat', m.title)
       else format('%s joined "%s"', my_name, m.title) end, '/matches/' || match);
   end loop;
 end $$;
@@ -379,13 +379,13 @@ create function public.leave_match(match uuid) returns void language plpgsql sec
 declare me uuid := public.current_player(); m public.lobbies;
 begin
   select * into m from public.lobbies where id = match for update;
-  if m.status is distinct from 'open' then raise exception 'You can only leave before the match is full'; end if;
+  if m.status is distinct from 'open' then raise exception 'You can only leave before the game is full'; end if;
   if m.host_id = me then
     perform public.call_off_match(match, 'the host cancelled it');
     return;
   end if;
   delete from public.lobby_players where lobby_id = match and user_id = me;
-  if not found then raise exception 'You are not in this match'; end if;
+  if not found then raise exception 'You are not in this game'; end if;
   perform public.move_credits(me, m.bid_amount, 'refund', match);
   perform public.notify_player(m.host_id, format('%s left "%s"', (select name from public.profiles where id = me), m.title), '/matches/' || match);
 end $$;
@@ -396,8 +396,8 @@ declare me uuid := public.current_player(); m public.lobbies; mine integer; side
 begin
   select * into m from public.lobbies where id = match for update;
   select team into mine from public.lobby_players where lobby_id = match and user_id = me;
-  if mine is null then raise exception 'You are not in this match'; end if;
-  if m.status <> 'in_progress' then raise exception 'This match is not being played'; end if;
+  if mine is null then raise exception 'You are not in this game'; end if;
+  if m.status <> 'in_progress' then raise exception 'This game is not being played'; end if;
   sides := m.max_players / m.team_size;
   if pick is null or pick not between 0 and sides then raise exception 'Choose who won'; end if;
   insert into public.match_votes (lobby_id, team, winning_team, user_id) values (match, mine, pick, me)
@@ -451,15 +451,15 @@ declare me uuid := public.current_player(); made uuid;
 begin
   perform public.check_game(game);
   title := public.clean_text(title, 60, 'The title');
-  if char_length(title) < 3 then raise exception 'Give the tournament a title of at least 3 characters'; end if;
-  if size is null or size not in (4, 8, 16) then raise exception 'A tournament has 4, 8 or 16 places'; end if;
-  if fee is null or fee not between 0 and 500 then raise exception 'The entry fee must be between 0 and 500 credits'; end if;
-  if prize is null or prize not between 0 and 5000 then raise exception 'The added prize must be between 0 and 5,000 credits'; end if;
+  if char_length(title) < 3 then raise exception 'Give the cup a title of at least 3 characters'; end if;
+  if size is null or size not in (4, 8, 16) then raise exception 'A cup has 4, 8 or 16 places'; end if;
+  if fee is null or fee not between 0 and 500 then raise exception 'The entry fee must be between 0 and 500'; end if;
+  if prize is null or prize not between 0 and 5000 then raise exception 'The added prize must be between 0 and 5,000 coins'; end if;
   if starts_at is null or starts_at < now() or starts_at > now() + interval '60 days' then
     raise exception 'Choose a start time within the next 60 days';
   end if;
   if (select count(*) from public.tournaments t where t.host_id = me and t.status in ('upcoming', 'live')) >= 3 then
-    raise exception 'You are already running 3 tournaments';
+    raise exception 'You are already running 3 cups';
   end if;
   insert into public.tournaments (title, game, format, entry_fee, prize_pool, max_participants, start_date, host_id, rules)
   values (title, game, 'single-elim', fee, prize, size, starts_at, me, public.clean_text(rules, 500, 'The rules')) returning id into made;
@@ -474,7 +474,7 @@ begin
   if t.status is distinct from 'upcoming' then raise exception 'Sign-up is closed'; end if;
   if t.host_id = me then raise exception 'The host settles disputes, so the host cannot play'; end if;
   if exists (select 1 from public.tournament_participants where tournament_id = cup and user_id = me) then raise exception 'You are already signed up'; end if;
-  if (select count(*) from public.tournament_participants where tournament_id = cup) >= t.max_participants then raise exception 'This tournament is full'; end if;
+  if (select count(*) from public.tournament_participants where tournament_id = cup) >= t.max_participants then raise exception 'This cup is full'; end if;
   perform public.move_credits(me, -t.entry_fee, 'entry', null, cup);
   insert into public.tournament_participants (tournament_id, user_id) values (cup, me);
   perform public.notify_player(t.host_id, format('%s signed up for "%s"', (select name from public.profiles where id = me), t.title), '/tournaments/' || cup);
@@ -484,7 +484,7 @@ create function public.leave_tournament(cup uuid) returns void language plpgsql 
 declare me uuid := public.current_player(); t public.tournaments;
 begin
   select * into t from public.tournaments where id = cup for update;
-  if t.status is distinct from 'upcoming' then raise exception 'The tournament has already started'; end if;
+  if t.status is distinct from 'upcoming' then raise exception 'The cup has already started'; end if;
   if t.host_id = me then
     perform public.call_off_tournament(cup, 'the host cancelled it');
     return;
@@ -499,8 +499,8 @@ create function public.start_tournament(cup uuid) returns void language plpgsql 
 declare me uuid := public.current_player(); t public.tournaments; players uuid[]; places integer := 2; rounds integer := 1; i integer;
 begin
   select * into t from public.tournaments where id = cup for update;
-  if t.host_id is distinct from me then raise exception 'Only the host can start the tournament'; end if;
-  if t.status <> 'upcoming' then raise exception 'The tournament has already started'; end if;
+  if t.host_id is distinct from me then raise exception 'Only the host can start the cup'; end if;
+  if t.status <> 'upcoming' then raise exception 'The cup has already started'; end if;
   select array_agg(user_id order by random()) into players from public.tournament_participants where tournament_id = cup;
   if coalesce(cardinality(players), 0) < 2 then raise exception 'At least 2 players must sign up first'; end if;
   while places < cardinality(players) loop places := places * 2; rounds := rounds + 1; end loop;

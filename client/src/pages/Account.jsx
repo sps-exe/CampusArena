@@ -71,11 +71,11 @@ export function LogIn() {
         {!forgot && <Password />}
         {form.error && <p className="error" role="alert">{form.error}</p>}
         {form.done && <p className="success" role="status">{form.done}</p>}
-        <button className="button button-main" disabled={form.busy}>{forgot ? 'Send the link' : form.busy ? 'Logging in…' : 'Log in'}</button>
+        <button className="button button-main" disabled={form.busy}>{forgot ? 'Send the link' : form.busy ? 'One moment…' : 'Log in'}</button>
       </form>
       {form.code === 'email_not_confirmed' && <p><button type="button" className="text-link" onClick={resend}>Send the confirmation link again</button></p>}
       <p><button type="button" className="text-link" onClick={() => setForgot(!forgot)}>{forgot ? 'Back to log in' : 'Forgot your password?'}</button></p>
-      <p>New here? <Link to="/signup">Sign up</Link> or <Link to="/">try the demo</Link>.</p>
+      <p>New here? <Link to="/signup">Make an account</Link>.</p>
     </Shell>
   );
 }
@@ -92,20 +92,20 @@ export function SignUp() {
   if (status === 'player') return <Navigate to="/matches" replace />;
 
   return (
-    <Shell title="Sign up" game="Table Tennis">
+    <Shell title="Make an account" game="Table Tennis">
       {form.done ? <p className="success" role="status">{form.done}</p> : (
         <form onSubmit={form.onSubmit}>
           <div className="field"><label htmlFor="name">Your name</label><input id="name" name="name" required minLength={2} maxLength={40} autoComplete="name" /></div>
           <div className="field"><label htmlFor="email">College email</label>
             <input id="email" name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby="email-hint" />
-            <p id="email-hint" className="hint">Other players never see it.</p></div>
+            <p id="email-hint" className="hint">The one from your college, ending in .edu or .ac.in. Other players never see it.</p></div>
           <div className="field"><label htmlFor="college">College</label><input id="college" name="college" required minLength={2} maxLength={60} value={college ?? collegeOf(email)} onChange={(e) => setCollege(e.target.value)} /></div>
           <Password isNew />
           {form.error && <p className="error" role="alert">{form.error}</p>}
-          <button className="button button-main" disabled={form.busy}>{form.busy ? 'Signing up…' : 'Sign up'}</button>
+          <button className="button button-main" disabled={form.busy}>{form.busy ? 'One moment…' : 'Make my account'}</button>
         </form>
       )}
-      <p>Already playing? <Link to="/login">Log in</Link>. No college email? <Link to="/">Try the demo</Link>.</p>
+      <p>Have an account? <Link to="/login">Log in</Link>. No college email? <Link to="/">You can still try it</Link>.</p>
     </Shell>
   );
 }

@@ -10,13 +10,8 @@ export function when(value) {
   return `${day}, ${time.format(new Date(value))}`;
 }
 
-export const credits = (amount) => `${amount.toLocaleString()} ${Math.abs(amount) === 1 ? 'credit' : 'credits'}`;
+export const coins = (amount) => `${amount.toLocaleString()} ${Math.abs(amount) === 1 ? 'coin' : 'coins'}`;
 export const firstName = (player) => player.name.split(' ')[0];
-
-export function initials(name) {
-  const words = name.trim().split(/\s+/);
-  return ([...words[0]][0] + (words.length > 1 ? [...words.at(-1)][0] : '')).toUpperCase();
-}
 
 /** A date for <input type="datetime-local">, in the player's own time zone. */
 export function inputDate(value) {
@@ -31,8 +26,9 @@ export function shortName(player, players) {
   return same((other) => other.name) ? `${player.name} (side ${player.team})` : player.name;
 }
 
-/** Names of the sides of a match: "Riya and Dev", or "Side 2" while it is empty. */
-export function sideName(match, team) {
-  const names = match.players.filter((player) => player.team === team).map((player) => shortName(player, match.players));
-  return names.length ? names.join(' and ') : `Side ${team}`;
-}
+export const sideOf = (match, team) => match.players.filter((player) => player.team === team);
+
+/** "Riya", or "Riya and Dev" for a team */
+export const sideName = (match, team) => sideOf(match, team).map((player) => shortName(player, match.players)).join(' and ');
+
+export const hasStarted = (match) => Date.parse(match.startsAt) <= Date.now();
