@@ -1,22 +1,23 @@
 # CampusArena
 
-A place for college students to find someone to play: chess, table tennis, carrom or a video game. Everyone in a match stakes the same number of campus credits, and the winner takes the pot. Credits are only points and never real money.
+Find someone on campus to play with: chess, table tennis, carrom or a video game. Both players put in the same number of coins, and the winner gets them all. Coins are only for fun and never real money.
 
-**Try it: https://campusarena-nine.vercel.app** (choose **Try the demo**, no account needed)
+**Try it: https://campusbet.vercel.app** (choose **Try it now**, no account needed)
 
-![Open matches, each drawn as the board or pitch it is played on, with the players standing on it](docs/matches.webp)
+![The Play page: big pictures of nine games, each showing how many players are waiting](docs/play.webp)
 
 ## What you can do
 
-- Host or join a match: 1 v 1, 2 v 2, 4 v 4, or a free-for-all for 3 to 8 players
-- Agree on the details in a private match chat
-- Enter the result. The pot is paid when the sides agree on who won
-- Run a knockout tournament for 4, 8 or 16 players, with a random bracket and a prize
-- Compare players by game, period and college, and see where every credit went
+- Tap a game to see who is waiting, or start your own by answering one question at a time
+- Play one against one, in teams, or with up to 8 players
+- Always see the next step: wait, play, or say who won
+- Send messages to agree on a place
+- Join or run a cup for 4, 8 or 16 players
+- See who wins most, and where every coin went
 
 ## How it works
 
-The React app never reads or changes a table. It can only call a short list of Postgres functions, and those functions hold every rule: who may join, what a stake costs, when a result counts. A player who edits the page or calls the API directly still cannot change a balance or decide a disputed match.
+The React app never reads or changes a table. It can only call a short list of Postgres functions, and those functions hold every rule: who may join, what a game costs, when a result counts. A player who edits the page or calls the API directly still cannot get free coins or decide a disputed game.
 
 ```
 React page  ->  Supabase API  ->  Postgres functions  ->  tables
@@ -53,9 +54,9 @@ For real accounts, create a [Supabase](https://supabase.com) project, run the fi
 
 - Sign-up accepts addresses ending in .edu, .edu.in, .ac.in and similar. It does not prove that someone still studies there.
 - Pages refresh every few seconds instead of instantly.
-- If one side stays silent for two days, the other side's answer counts. If they never agree, the stakes are returned after a week.
-- In a tournament the host can decide a game, for example when a player does not show up.
+- If one side stays silent for two days, the other side's answer counts. If they never agree, the coins go back after a week.
+- In a cup the host is the referee and can decide a game, for example when a player does not show up.
 
 ## Team
 
-Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and [kshlgrg](https://github.com/kshlgrg). Shaurya built the match lobbies, tournaments and wallet, and moved the app onto a real database.
+Shaurya Pratap Singh, Aujasya Rajput, Aryan Singh Damara and [kshlgrg](https://github.com/kshlgrg). Shaurya built the games, cups and coins, and moved the app onto a real database.

@@ -2,35 +2,33 @@ import { Link, useParams } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
 import { gameName } from '../lib/games';
-import { credits, when } from '../lib/format';
+import { coins, firstName, when } from '../lib/format';
+import Face from '../components/Face';
 import Load from '../components/Load';
+import Steps from '../components/Steps';
 import Surface from '../components/Surface';
 
-function roundName(round, rounds) {
-  return ['Final', 'Semi-finals', 'Quarter-finals'][rounds - round] ?? `Round ${round}`;
+const roundName = (round, rounds) => ['Final', 'Semi-finals', 'Quarter-finals'][rounds - round] ?? `Round ${round}`;
+
+function Pair({ game, meId, busy, votes, onPick }) {
+  return <div className="pick-winner">{[game.player1, game.player2].map((player) => (
+    <button key={player.id} type="button" disabled={busy} aria-pressed={votes === player.id} onClick={() => onPick(game, player)}>
+      <span className="faces"><Face player={player} /></span><strong>{player.id === meId ? 'I won' : `${player.name} won`}</strong>
+    </button>
+  ))}</div>;
 }
 
-function Game({ game, meId, hosting, busy, onPick }) {
-  const both = game.player1 && game.player2;
-  const mine = game.player1?.id === meId || game.player2?.id === meId;
-  const canPick = both && !game.winner && (mine || hosting);
-  const myVote = game.player1?.id === meId ? game.vote1 : game.player2?.id === meId ? game.vote2 : null;
-  const theirs = game.player1?.id === meId ? game.vote2 : game.vote1;
-  let hint = '';
-  if (canPick && hosting) hint = game.vote1 && game.vote2 ? 'They disagree. Choose the winner.' : 'You can choose the winner.';
-  else if (canPick) hint = myVote && theirs ? 'Your answers differ. The host will decide.' : myVote ? 'Waiting for the other player.' : theirs ? 'Your opponent answered. Who won?' : 'Who won?';
-
+function MyGame({ game, meId, busy, onPick }) {
+  const first = game.player1.id === meId;
+  const other = first ? game.player2 : game.player1;
+  const mine = first ? game.vote1 : game.vote2;
+  const theirs = first ? game.vote2 : game.vote1;
   return (
-    <div className={`game${mine ? ' game-mine' : ''}`}>
-      {[game.player1, game.player2].map((player, i) => {
-        const text = player ? (player.id === meId ? 'You' : player.name) : game.winner ? 'No opponent' : 'To be decided';
-        const state = game.winner && player ? (game.winner === player.id ? 'won' : 'lost') : player ? '' : 'nobody';
-        return canPick
-          ? <button key={i} type="button" disabled={busy} aria-pressed={myVote === player.id} onClick={() => onPick(game, player)}>{text}</button>
-          : <p key={i} className={state}>{text}{state === 'won' && <span className="sr"> won</span>}</p>;
-      })}
-      {hint && <small>{hint}</small>}
-    </div>
+    <>
+      <h2>{mine ? (theirs ? 'You two do not agree' : `Now ${firstName(other)} must say the same`) : `Play against ${firstName(other)}. Who won?`}</h2>
+      {mine && theirs && <p className="lead">The referee will decide. You can also change your answer.</p>}
+      <Pair game={game} meId={meId} busy={busy} votes={mine} onPick={onPick} />
+    </>
   );
 }
 
@@ -39,40 +37,56 @@ export default function Tournament() {
   const me = useSession((s) => s.me);
   const data = useData('get_tournament', { cup: id }, 5000);
   const { run, busy, error } = useAction(data.refresh);
+  const pick = (game, player) => run('report_game', { cup: id, round_: game.round, slot_: game.slot, winner_: player.id });
 
   return (
-    <Load from={data} missing="This tournament does not exist.">{(cup) => {
+    <Load from={data} missing="This cup does not exist.">{(cup) => {
       const hosting = cup.host.id === me.id;
       const playing = cup.players.some((player) => player.id === me.id);
       const rounds = Math.max(0, ...cup.games.map((game) => game.round));
-      const pot = cup.prize + cup.fee * cup.players.length;
+      const prize = cup.prize + cup.fee * cup.players.length;
+      const ready = cup.games.filter((game) => !game.winner && game.player1 && game.player2);
+      const mine = ready.find((game) => [game.player1.id, game.player2.id].includes(me.id));
+      const lost = playing && cup.games.some((game) => game.winner && game.winner !== me.id && [game.player1?.id, game.player2?.id].includes(me.id));
+      const step = cup.status === 'completed' ? 3 : cup.status === 'live' ? 1 : 0;
+      const leave = () => window.confirm(hosting ? 'Stop this cup? Everyone gets their coins back.' : 'Leave this cup? You get your coins back.') && run('leave_tournament', { cup: id }, 'You got your coins back');
+
       return (
         <>
-          <Link className="back" to="/tournaments">All tournaments</Link>
-          <div className="cup-banner"><Surface game={cup.game} />{pot > 0 && <div className="pot"><strong>{pot.toLocaleString()}</strong><span>prize</span></div>}</div>
-          <div className="page-head">
-            <div><h1>{cup.title}</h1><p>{gameName(cup.game)}, knockout. {when(cup.startsAt)}. Hosted by <Link to={`/players/${cup.host.id}`}>{hosting ? 'you' : cup.host.name}</Link>.</p></div>
-            {cup.status === 'upcoming' && <div className="row">
-              {hosting && <button type="button" className="button button-main" disabled={busy || cup.players.length < 2} onClick={() => run('start_tournament', { cup: id }, 'The bracket is drawn')}>Start the tournament</button>}
-              {(hosting || playing) && <button type="button" className="button" disabled={busy} onClick={() => window.confirm(hosting ? 'Cancel this tournament? All credits are returned.' : 'Leave this tournament? You get your fee back.') && run('leave_tournament', { cup: id }, hosting ? 'Tournament cancelled and credits returned' : 'You left and got your fee back')}>{hosting ? 'Cancel tournament' : 'Leave'}</button>}
-              {!hosting && !playing && <button type="button" className="button button-main" disabled={busy || cup.players.length >= cup.size} onClick={() => run('join_tournament', { cup: id }, 'You are signed up')}>{cup.players.length >= cup.size ? 'Full' : cup.fee ? `Sign up for ${credits(cup.fee)}` : 'Sign up for free'}</button>}
-            </div>}
+          <Link className="button button-small" to="/tournaments">Back</Link>
+          <h1 className="match-title">{cup.title}</h1>
+          <p className="lead">{gameName(cup.game)}. {when(cup.startsAt)}{cup.rules && `. ${cup.rules}`}</p>
+          {cup.status !== 'cancelled' && <Steps steps={['Players join', 'Play your games', 'The winner gets the prize']} current={step} />}
+          <div className="match-page">
+            <div className="board board-large"><Surface game={cup.game} />{prize > 0 && <div className="prize"><strong>{prize.toLocaleString()}</strong><span>to win</span></div>}</div>
+            <section className="panel what-now">
+              {cup.status === 'cancelled' && <><h2>This cup was called off</h2><p className="lead">Everyone got their coins back.</p></>}
+              {cup.winner && <><span className="faces champion"><Face player={cup.winner} /></span><h2>{cup.winner.id === me.id ? 'You won the cup!' : `${cup.winner.name} won the cup!`}</h2>{prize > 0 && <p className="lead">The prize was {coins(prize)}.</p>}</>}
+              {cup.status === 'live' && (mine ? <MyGame game={mine} meId={me.id} busy={busy} onPick={pick} />
+                : hosting ? <><h2>You are the referee</h2><p className="lead">{ready.length ? 'Players say who won. If they do not agree or do not come, you choose here:' : 'All good. Nothing to do now.'}</p>{ready.map((game) => <Pair key={`${game.round}-${game.slot}`} game={game} meId={me.id} busy={busy} onPick={(g, player) => window.confirm(`Is ${player.name} the winner? You cannot change this later.`) && pick(g, player)} />)}</>
+                : <h2>{lost ? 'You are out. Well played!' : playing ? 'Wait for your next game' : 'This cup is being played'}</h2>)}
+              {cup.status === 'upcoming' && (hosting
+                ? <><h2>{cup.players.length < 2 ? 'Waiting for players…' : `${cup.players.length} players are here`}</h2><p className="lead">{cup.players.length < 2 ? 'You need at least 2 players to start.' : 'Start when everyone is here.'}</p>
+                  <button type="button" className="button button-main button-big" disabled={busy || cup.players.length < 2} onClick={() => run('start_tournament', { cup: id }, 'The cup has started!')}>Start the games</button><button type="button" className="text-link" onClick={leave}>Stop this cup</button></>
+                : playing ? <><h2>You are in!</h2><p className="lead">{cup.players.length} of {cup.size} players are here. The bell tells you when it starts.</p><button type="button" className="text-link" onClick={leave}>Leave this cup</button></>
+                : cup.players.length >= cup.size ? <h2>This cup is full</h2>
+                : <><h2>Do you want to play?</h2><p className="lead">{cup.fee ? `You put in ${coins(cup.fee)}. ` : 'It is free. '}Win every game and all the coins are yours.</p>
+                  {me.credits < cup.fee ? <p className="lead">You have only {coins(me.credits)}. <Link to="/wallet">How do I get coins?</Link></p> : <button type="button" className="button button-main button-big" disabled={busy} onClick={() => run('join_tournament', { cup: id }, 'You are in!')}>{cup.fee ? `Join for ${coins(cup.fee)}` : 'Join'}</button>}</>)}
+              {error && <p className="error" role="alert">{error}</p>}
+            </section>
           </div>
-          {error && <p className="error" role="alert">{error}</p>}
-          {cup.status === 'cancelled' && <p className="outcome" role="status">Called off. All credits were returned.</p>}
-          {cup.winner && <p className="outcome" role="status">{cup.winner.id === me.id ? 'You are the champion' : `${cup.winner.name} is the champion`}{pot > 0 && ` and won ${credits(pot)}`}.</p>}
-          {cup.status === 'upcoming' && <p className="outcome">{hosting && cup.players.length < 2 ? 'You can start once two players have signed up.' : `${cup.players.length} of ${cup.size} places taken. The bracket is drawn when the host starts.`}</p>}
 
-          {rounds > 0 && <section><h2>Bracket</h2><div className="bracket" tabIndex={0} role="region" aria-label="Bracket">{Array.from({ length: rounds }, (_, i) => i + 1).map((round) => (
+          {rounds > 0 && <section><h2>Who plays who</h2><div className="bracket" tabIndex={0} role="region" aria-label="Who plays who">{Array.from({ length: rounds }, (_, i) => i + 1).map((round) => (
             <div key={round} className="round"><h3>{roundName(round, rounds)}</h3><div>{cup.games.filter((game) => game.round === round).map((game) => (
-              <Game key={game.slot} game={game} meId={me.id} hosting={hosting} busy={busy} onPick={(g, player) => run('report_game', { cup: id, round_: g.round, slot_: g.slot, winner_: player.id })} />
+              <div key={game.slot} className={`game${[game.player1?.id, game.player2?.id].includes(me.id) ? ' game-mine' : ''}`}>{[game.player1, game.player2].map((player, i) => {
+                const won = player && game.winner === player.id;
+                return <p key={i} className={player ? (won ? 'won' : game.winner ? 'lost' : '') : 'nobody'}>{player ? <><Face player={player} mood={game.winner && !won ? 'sad' : 'happy'} />{player.id === me.id ? 'You' : player.name}{won && <span className="sr"> won</span>}</> : game.winner ? 'Nobody, free win' : '?'}</p>;
+              })}</div>
             ))}</div></div>
           ))}</div></section>}
 
-          <div className="split split-even">
-            <section className="panel"><h2>Players</h2>{cup.players.length ? <ul className="people">{cup.players.map((player) => <li key={player.id}><Link to={`/players/${player.id}`}>{player.name}</Link><span>{player.college}</span></li>)}</ul> : <p>Nobody has signed up yet.</p>}</section>
-            <section className="panel"><h2>Rules and place</h2><p className="rules">{cup.rules || 'The host did not add any rules.'}</p></section>
-          </div>
+          <section className="panel"><h2>Players</h2>{cup.players.length ? <ul className="people people-wide">{cup.players.map((player) => <li key={player.id}><Face player={player} /><p><Link to={`/players/${player.id}`}>{player.name}</Link><span>{player.college}</span></p></li>)}</ul> : <p>Nobody yet.</p>}
+            <p className="quiet">Referee: <Link to={`/players/${cup.host.id}`}>{hosting ? 'you' : cup.host.name}</Link></p></section>
         </>
       );
     }}</Load>

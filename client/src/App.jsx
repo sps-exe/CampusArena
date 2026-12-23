@@ -20,21 +20,21 @@ function PlayersOnly() {
   const { pathname } = useLocation();
   if (status === 'loading') return <p className="page-loading" role="status">Opening CampusArena…</p>;
   if (status === 'offline') return (
-    <main className="wrap"><div className="empty"><p>The CampusArena server could not be reached. Check your connection and try again.</p>
-      <div className="row row-center"><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={() => startDemo()}>Open the demo</button></div></div></main>
+    <main className="wrap"><div className="empty"><p>CampusArena does not answer right now. Check your internet and try again.</p>
+      <div className="row row-center"><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={() => startDemo()}>Practise instead</button></div></div></main>
   );
   if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname }} replace />;
   return <Layout><Outlet /></Layout>;
 }
 
-const TITLES = { matches: 'Matches', tournaments: 'Tournaments', leaderboard: 'Leaderboard', wallet: 'Wallet', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
+const TITLES = { matches: 'Play', tournaments: 'Cups', leaderboard: 'Winners', wallet: 'Coins', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
 
 function NewPage() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
     const [, section, id] = pathname.split('/');
-    const title = id === 'new' ? `Host a ${section === 'matches' ? 'match' : 'tournament'}` : TITLES[section];
+    const title = id === 'new' ? `Start a ${section === 'matches' ? 'game' : 'cup'}` : TITLES[section];
     document.title = title ? `${title} | CampusArena` : 'CampusArena';
   }, [pathname]);
   return null;

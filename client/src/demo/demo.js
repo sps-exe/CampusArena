@@ -12,7 +12,7 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export async function openDemo() {
   const { pg, addPlayer, callAs } = await createDatabase(PGlite, [initial, fairPlay]);
-  const you = await addPlayer('Demo Player', 'you@campus.edu', 'Northfield College');
+  const you = await addPlayer('Sam Player', 'you@campus.edu', 'Northfield College');
   const bots = [];
   for (const [i, name] of PLAYERS.entries()) bots.push(await addPlayer(name, `player${i}@campus.edu`, i % 3 ? 'Northfield College' : 'Lakeside Institute'));
 
@@ -47,6 +47,7 @@ export async function openDemo() {
 
   const waiting = await host(you, 'Lunch break chess', 'Chess', '1v1', 50, 0.1, { rules: 'Five minutes each.' });
   await callAs(riya, 'join_match', { match: waiting });
+  await pg.query("update lobbies set starts_at = now() - interval '30 minutes' where id = $1", [waiting]);
   await callAs(riya, 'send_message', { match: waiting, body: 'Table by the window. That was close!' });
   await callAs(riya, 'vote_result', { match: waiting, pick: 1 });
 

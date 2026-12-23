@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom';
 import Board from './Board';
-import { formatName, gameName } from '../lib/games';
-import { when } from '../lib/format';
+import { gameName } from '../lib/games';
+import { coins, firstName, when } from '../lib/format';
 
-export default function MatchCard({ match, meId, onJoin, busy, note }) {
-  const playing = match.players.some((player) => player.id === meId);
+/** One game in a list. The whole card opens it. */
+export default function MatchCard({ match, meId, title, action = 'See the game', note }) {
+  const heading = title ?? (match.game === 'Custom' ? match.title : `${firstName(match.host)} wants to play ${gameName(match.game)}`);
   return (
     <article className="match-card">
-      <Board {...match} meId={meId} busy={busy} onJoin={playing || match.status !== 'open' ? undefined : (side) => onJoin?.(match, side)} />
+      <Board {...match} meId={meId} />
       <div className="match-info">
-        <h3><Link to={`/matches/${match.id}`}>{match.title}</Link></h3>
-        <p>{gameName(match.game)}, {formatName(match)}</p>
-        <p>{when(match.startsAt)}</p>
-        {note ? <p className="match-note">{note}</p> : <p className="quiet">{match.stake ? `${match.stake} credits to join` : 'Free to join'}, hosted at {match.host.college}</p>}
+        <h3><Link to={`/matches/${match.id}`}>{heading}</Link></h3>
+        {note ? <p className="match-note">{note}</p> : <>
+          <p>{when(match.startsAt)}{match.rules && `. ${match.rules}`}</p>
+          <p className="price">{match.stake ? <><span className="coin" aria-hidden="true" />{coins(match.stake)} to play</> : 'Free, just for fun'}</p>
+        </>}
+        <span className="button button-main" aria-hidden="true">{action}</span>
       </div>
     </article>
   );

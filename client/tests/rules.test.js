@@ -41,7 +41,7 @@ test('a duel: stakes are held, both sides must agree, the winner takes the pot',
   await callAs(ben, 'join_match', { match: id });
   assert.equal(await credits(ben), 400);
   await assert.rejects(callAs(cal, 'join_match', { match: id }), /no longer open/);
-  await assert.rejects(callAs(cal, 'vote_result', { match: id, pick: 1 }), /not in this match/);
+  await assert.rejects(callAs(cal, 'vote_result', { match: id, pick: 1 }), /not in this game/);
   await assert.rejects(callAs(ben, 'leave_match', { match: id }), /only leave before/);
 
   await callAs(ana, 'vote_result', { match: id, pick: 1 });
@@ -78,9 +78,9 @@ test('a match can be left, cancelled or called off, and stakes come back', async
 
 test('nobody can stake credits they do not have', async () => {
   await matchOf(ana, { stake: 450 });
-  await assert.rejects(matchOf(ana, { stake: 100 }), /enough credits/);
+  await assert.rejects(matchOf(ana, { stake: 100 }), /enough coins/);
   const id = await matchOf(ben, { stake: 60 });
-  await assert.rejects(callAs(ana, 'join_match', { match: id }), /enough credits/);
+  await assert.rejects(callAs(ana, 'join_match', { match: id }), /enough coins/);
   assert.equal((await callAs(ben, 'get_match', { match: id })).players.length, 1);
   await assert.rejects(matchOf(ben, { stake: -50 }), /between 0 and 500/);
   await assert.rejects(matchOf(ben, { game: 'Poker' }), /from the list/);
@@ -202,7 +202,7 @@ test('functions added later are closed until someone opens them', async () => {
 test('a player who is nearly out of credits can top up once a day', async () => {
   await assert.rejects(callAs(ana, 'claim_top_up'), /fewer than 100/);
   const id = await matchOf(ana, { stake: 450 });
-  await assert.rejects(callAs(ana, 'claim_top_up'), /counting those in open matches/);
+  await assert.rejects(callAs(ana, 'claim_top_up'), /counting those in open games/);
   assert.equal((await me(ana)).canTopUp, false);
   await callAs(ben, 'join_match', { match: id });
   for (const p of [ana, ben]) await callAs(p, 'vote_result', { match: id, pick: 2 });

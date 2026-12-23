@@ -2,46 +2,45 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useAction } from '../lib/useData';
-import { GAMES, gameName } from '../lib/games';
-import { credits, inputDate } from '../lib/format';
+import { gameName } from '../lib/games';
+import { coins, when } from '../lib/format';
+import { coinQuestion, gameQuestion, timeQuestion } from '../lib/questions';
 import Surface from '../components/Surface';
-
-const tomorrowEvening = () => { const date = new Date(Date.now() + 86_400_000); date.setHours(18, 0, 0, 0); return inputDate(date.getTime()); };
+import Wizard from '../components/Wizard';
 
 export default function NewTournament() {
   const me = useSession((s) => s.me);
   const navigate = useNavigate();
   const { run, busy, error } = useAction();
-  const [form, setForm] = useState({ title: '', game: 'Chess', size: '8', fee: 20, prize: 0, starts: tomorrowEvening(), rules: '' });
-  const set = (name) => (event) => setForm({ ...form, [name]: event.target.value });
-  const [fee, prize, size] = [Number(form.fee) || 0, Number(form.prize) || 0, Number(form.size)];
+  const [form, setForm] = useState({ game: 'Chess', title: '', size: 8, fee: 0, prize: 0, starts: null, rules: '', askFee: false, askPrize: false, askTime: false });
+  const set = (changes) => setForm((old) => ({ ...old, ...changes }));
 
-  const submit = async (event) => {
-    event.preventDefault();
-    const id = await run('create_tournament', { title: form.title, game: form.game, size, fee, prize, starts_at: new Date(form.starts).toISOString(), rules: form.rules }, 'Tournament created');
+  const questions = [
+    gameQuestion(set),
+    { title: 'What is the cup called?', input: <input key="title" aria-label="Name of the cup" value={form.title} onChange={(e) => set({ title: e.target.value })} required minLength={3} maxLength={60} placeholder="Winter chess cup" /> },
+    { title: 'How many players can join?', options: [4, 8, 16].map((n) => ({ label: `${n} players`, value: n })), pick: (size) => set({ size }) },
+    ...coinQuestion({ title: 'How many coins to join?', hint: 'Every player puts in the same. The winner of the cup gets them all.', most: 500, value: form.fee, asked: form.askFee, set, name: 'fee', flag: 'askFee', free: 'Free' }),
+    ...coinQuestion({ title: 'Do you want to add coins to the prize?', hint: `These come from you. You have ${coins(me.credits)}.`, most: Math.min(5000, me.credits), value: form.prize, asked: form.askPrize, set, name: 'prize', flag: 'askPrize', free: 'No' }),
+    ...timeQuestion({ value: form.starts, asked: form.askTime, set }),
+    { title: 'Where do you play?', hint: 'You can also leave this empty.', input: <input key="rules" aria-label="Place" value={form.rules} onChange={(e) => set({ rules: e.target.value })} maxLength={500} placeholder="Sports block, table 2" /> }
+  ];
+
+  const create = async () => {
+    const id = await run('create_tournament', { title: form.title, game: form.game, size: form.size, fee: form.fee, prize: form.prize, starts_at: new Date(Math.max(form.starts, Date.now() + 60_000)).toISOString(), rules: form.rules });
     if (id) navigate(`/tournaments/${id}`, { replace: true });
   };
 
   return (
-    <div className="split">
-      <form onSubmit={submit}>
-        <h1>Host a tournament</h1>
-        <div className="field"><label htmlFor="title">Title</label><input id="title" value={form.title} onChange={set('title')} required minLength={3} maxLength={60} placeholder="Winter chess cup" /></div>
-        <div className="field"><label htmlFor="game">Game</label><select id="game" value={form.game} onChange={set('game')}>{GAMES.map((name) => <option key={name} value={name}>{gameName(name)}</option>)}</select></div>
-        <fieldset className="choices"><legend>Most players</legend>{['4', '8', '16'].map((n) => <label key={n}><input type="radio" name="size" value={n} checked={form.size === n} onChange={set('size')} /><span>{n}</span></label>)}</fieldset>
-        <div className="field-row">
-          <div className="field"><label htmlFor="fee">Entry fee</label><input id="fee" type="number" min="0" max="500" step="1" required value={form.fee} onChange={set('fee')} /></div>
-          <div className="field"><label htmlFor="prize">Prize you add</label><input id="prize" type="number" min="0" max={Math.min(5000, me.credits)} step="1" required value={form.prize} onChange={set('prize')} aria-describedby="prize-hint" /><p id="prize-hint" className="hint">You have {credits(me.credits)}.</p></div>
-        </div>
-        <div className="field"><label htmlFor="starts">Starts</label><input id="starts" type="datetime-local" required value={form.starts} onChange={set('starts')} /></div>
-        <div className="field"><label htmlFor="rules">Rules and place (optional)</label><textarea id="rules" rows="3" maxLength={500} value={form.rules} onChange={set('rules')} /></div>
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="row"><button className="button button-main" disabled={busy}>{busy ? 'Creating…' : 'Create tournament'}</button><button type="button" className="button" onClick={() => navigate(-1)}>Cancel</button></div>
-      </form>
-      <aside className="preview">
-        <div className="board board-large"><Surface game={form.game} /><div className="pot"><strong>{(prize + fee * size).toLocaleString()}</strong><span>if it fills up</span></div></div>
-        <p>The champion gets every entry fee plus the prize you add. As host you start the tournament and decide when players disagree or do not show up, so you cannot play in it.</p>
-      </aside>
-    </div>
+    <Wizard questions={questions}>
+      <h1>Ready?</h1>
+      <div className="board board-large"><Surface game={form.game} /><div className="prize"><strong>{(form.prize + form.fee * form.size).toLocaleString()}</strong><span>if full</span></div></div>
+      <ul className="summary">
+        <li>{form.title}: {gameName(form.game)}, up to {form.size} players</li>
+        <li>{form.starts && when(form.starts)}{form.rules && `, ${form.rules}`}</li>
+        <li>You are the referee. You start the cup and help when players do not agree, so you do not play yourself.</li>
+      </ul>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="button" className="button button-main button-big" disabled={busy} onClick={create}>{busy ? 'One moment…' : 'Start my cup'}</button>
+    </Wizard>
   );
 }

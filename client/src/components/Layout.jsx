@@ -3,10 +3,13 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { call, logOut, refreshMe, useSession } from '../lib/api';
 import { when } from '../lib/format';
 import Brand from './Brand';
+import Face from './Face';
+import HowItWorks from './HowItWorks';
+import Icon from './Icon';
 
-const PAGES = [['/matches', 'Matches'], ['/tournaments', 'Tournaments'], ['/leaderboard', 'Leaderboard'], ['/wallet', 'Wallet']];
+const PAGES = [['/matches', 'Play', 'play'], ['/tournaments', 'Cups', 'cup'], ['/leaderboard', 'Winners', 'winners'], ['/wallet', 'Coins', 'coins']];
 
-function Notifications({ unseen }) {
+function News({ unseen }) {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   const box = useRef(null);
@@ -38,23 +41,16 @@ function Notifications({ unseen }) {
   };
 
   return (
-    <div className="notifications" ref={box}>
-      <button type="button" ref={bell} className="icon-button" onClick={toggle} aria-expanded={open} aria-label={unseen ? `Notifications, ${unseen} new` : 'Notifications'}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-          <path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z" /><path d="M10 22h4" strokeLinecap="round" />
-        </svg>
-        {unseen > 0 && <span className="count">{unseen > 9 ? '9+' : unseen}</span>}
+    <div className="news" ref={box}>
+      <button type="button" ref={bell} className="icon-button" onClick={toggle} aria-expanded={open} aria-label={unseen ? `News, ${unseen} new` : 'News'}>
+        <Icon name="bell" />{unseen > 0 && <span className="count">{unseen > 9 ? '9+' : unseen}</span>}
       </button>
       {open && (
         <div className="popover">
-          <h2>Notifications</h2>
+          <h2>News</h2>
           {error && <p className="error">{error}</p>}
-          {items?.length === 0 && <p>Nothing yet. You will hear when someone joins your match.</p>}
-          <ul>{items?.map((item) => (
-            <li key={item.id} className={item.seen ? '' : 'new'}>
-              <Link to={item.path} onClick={close}>{item.message}<time>{when(item.at)}</time></Link>
-            </li>
-          ))}</ul>
+          {items?.length === 0 && <p>No news yet. You will see it here when someone joins your game.</p>}
+          <ul>{items?.map((item) => <li key={item.id} className={item.seen ? '' : 'new'}><Link to={item.path} onClick={close}>{item.message}<time>{when(item.at)}</time></Link></li>)}</ul>
         </div>
       )}
     </div>
@@ -65,38 +61,32 @@ export default function Layout({ children }) {
   const { me, status } = useSession();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const help = useRef(null);
 
   useEffect(() => {
     const timer = setInterval(() => document.visibilityState === 'visible' && refreshMe().catch(() => {}), 15_000);
     return () => clearInterval(timer);
   }, []);
 
-  const leave = async (to) => {
-    await logOut();
-    navigate(to);
-  };
-
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      {status === 'demo' && (
-        <div className="demo-bar">
-          <p>This is a demo with made-up players.</p>
-          <button type="button" onClick={() => leave('/')}>Leave the demo</button>
+      {status === 'demo' && <div className="demo-bar"><p>Practice mode: the other players are pretend.</p><button type="button" onClick={async () => { await logOut(); navigate('/'); }}>Stop practising</button></div>}
+      <header className="top"><div className="wrap">
+        <Brand to="/matches" />
+        <nav aria-label="Main">{PAGES.map(([to, label, icon]) => <NavLink key={to} to={to}><Icon name={icon} />{label}</NavLink>)}</nav>
+        <div className="top-end">
+          <button type="button" className="icon-button help-button" onClick={() => help.current.showModal()} aria-label="How does this work?">?</button>
+          <News key={pathname} unseen={me.unseen} />
+          <Link className="balance" to="/wallet" aria-label={`You have ${me.credits} coins`}><span className="coin" aria-hidden="true" />{me.credits.toLocaleString()}</Link>
+          <Link className="my-face" to={`/players/${me.id}`} aria-label="My page"><Face player={me} /></Link>
         </div>
-      )}
-      <header className="top">
-        <div className="wrap">
-          <Brand to="/matches" />
-          <nav aria-label="Main">{PAGES.map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}</nav>
-          <div className="top-end">
-            <Link className="balance" to="/wallet" aria-label={`Wallet, ${me.credits} credits`}><span className="coin" aria-hidden="true" />{me.credits.toLocaleString()}</Link>
-            <Notifications key={pathname} unseen={me.unseen} />
-            <Link className="disc disc-small" to={`/players/${me.id}`} aria-label="Your profile">{me.name[0].toUpperCase()}</Link>
-          </div>
-        </div>
-      </header>
+      </div></header>
       <main id="main" className="wrap">{children}</main>
+      <dialog ref={help} aria-labelledby="help-title" onClick={(event) => event.target === help.current && help.current.close()}>
+        <h2 id="help-title">How does this work?</h2><HowItWorks />
+        <form method="dialog"><button className="button button-main">Got it</button></form>
+      </dialog>
     </>
   );
 }
