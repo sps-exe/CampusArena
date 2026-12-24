@@ -4,5 +4,5 @@
   "buildCommand": "cd client && npm test && npm run build",
   "outputDirectory": "client/dist",
   "crons": [{ "path": "/api/ping", "schedule": "0 4 * * *" }],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }]
 }
