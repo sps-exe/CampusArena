@@ -50,13 +50,14 @@ function WhoWon({ match, action, place, onBack }) {
     <>
       <h2>{sideName(match, other.team)} {talk}: “{theySay(other.team, other.pick)}.” Is that right?</h2>
       <div className="answers"><button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => vote(other.pick)}>Yes</button><button type="button" className="button button-big" onClick={() => setChoosing(true)}>No</button></div>
+      <p className="quiet">If you do not answer for two days, their answer counts.</p>
     </>
   );
   if (mine && !choosing) return (
     <>
       <h2>{match.teamSize > 1 ? 'Your team said' : 'You said'}: “{theySay(match.myTeam, mine.pick)}.”</h2>
       {against.length > 0
-        ? <><ul>{against.map((vote) => <li key={vote.team}>{sideName(match, vote.team)} {talk}: “{theySay(vote.team, vote.pick)}.”</li>)}</ul><p className="lead">Talk about it below. {sides.length === 2 ? 'When you both say the same' : 'When more than half of you say the same'}, the coins are given out.</p></>
+        ? <><ul>{against.map((vote) => <li key={vote.team}>{sideName(match, vote.team)} {talk}: “{theySay(vote.team, vote.pick)}.”</li>)}</ul><p className="lead">Talk about it below. {sides.length === 2 ? 'When you both say the same' : 'When more than half of you say the same'}, the coins are given out. If you never agree, everyone gets their coins back after a week.</p></>
         : <p className="lead">Now {sides.length === 2 ? sideName(match, sides.find((team) => team !== match.myTeam)) : 'the others'} must say the same. If nobody answers for two days, your answer counts{sides.length > 2 && ' when one more player agrees'}.</p>}
       <button type="button" className="button" onClick={() => setChoosing(true)}>Change my answer</button>
     </>
@@ -90,6 +91,18 @@ function Finished({ match }) {
       <Link className="button button-main button-big" to={again}>Play again</Link>
     </>
   );
+}
+
+/** One line that says where the coins of this game are now. */
+function CoinsNow({ match }) {
+  if (!match.stake || !match.myTeam) return null;
+  const pot = match.stake * match.size;
+  const text = {
+    open: `Your ${coins(match.stake)} ${match.stake === 1 ? 'is' : 'are'} held for this game. You get them back if not enough players join.`,
+    in_progress: `${coins(pot)} are held. They go to the winner when ${match.size === match.teamSize * 2 ? 'both sides' : 'more than half of you'} say the same.`,
+    completed: match.myTeam === match.winningTeam ? '' : `Your ${coins(match.stake)} went to ${sideName(match, match.winningTeam)}.`
+  }[match.status];
+  return text && <p className="coins-now"><span className="coin" aria-hidden="true" /><span>{text} <Link to={match.status === 'in_progress' ? '/how?story=both' : match.status === 'open' ? '/how?story=nobody' : '/how'}>Why?</Link></span></p>;
 }
 
 export default function Match() {
@@ -135,6 +148,7 @@ export default function Match() {
                     {short > 0 ? <p className="lead">You need {coins(match.stake)} for this game. You have {coins(me.credits)}. <Link to="/wallet">How do I get coins?</Link></p>
                       : <><p className="lead">{match.stake ? `You put in ${coins(match.stake)}. The winner gets ${coins(match.stake * match.size / match.teamSize)}.` : 'It is free, just for fun.'}</p>
                         <button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => join()}>{match.stake ? `Play for ${coins(match.stake)}` : 'Play'}</button></>}</>}
+              <CoinsNow match={match} />
               {action.error && <p className="error" role="alert">{action.error}</p>}
             </section>
           </div>

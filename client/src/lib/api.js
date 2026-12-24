@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
+import { forget, recall, remember } from './storage';
+import { plainError } from './words';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -18,11 +20,16 @@ const OFFLINE = 'CampusArena does not answer right now. Check your internet and 
 const AUTH_WORDS = {
   invalid_credentials: 'The email or the password is not right. Try again, or set a new password below.',
   email_not_confirmed: 'Open the link in the email we sent you first.',
-  over_email_send_rate_limit: 'Too many emails were sent. Wait an hour and try again.'
+  over_email_send_rate_limit: 'Too many emails were sent. Wait an hour and try again.',
+  over_request_rate_limit: 'Too many tries. Wait a few minutes and try again.',
+  same_password: 'This is your old password. Choose a new one.',
+  weak_password: 'This password is too easy to guess. Choose a longer one.',
+  user_already_exists: 'This email already has an account. Log in instead.'
 };
 
 function explain(error) {
-  if (error.code === 'P0001') return Object.assign(new Error(error.message), { loggedOut: error.message === 'Log in first' }); // written for players in the SQL files
+  if (error.code === 'P0001') return Object.assign(new Error(plainError(error.message)), { loggedOut: error.message === 'Log in first' }); // written for players in the SQL files
+  if (demo) return new Error('Practice mode has stopped. Reload the page to start it again.');
   if (error.name === 'AuthSessionMissingError') return new Error('Open the link from your email first, or ask for a new one.');
   if (error.__isAuthError && error.status >= 400 && error.status < 500) return Object.assign(new Error(AUTH_WORDS[error.code] ?? error.message), { code: error.code });
   if (error.code?.startsWith('PGRST30')) return Object.assign(new Error('Your login has expired. Log in again.'), { loggedOut: true });
@@ -31,7 +38,7 @@ function explain(error) {
 }
 
 // status: 'loading', 'visitor', 'player', 'demo' or 'offline'
-export const useSession = create(() => ({ status: 'loading', me: null, notice: '' }));
+export const useSession = create(() => ({ status: 'loading', me: null, notice: '', problem: '' }));
 
 /** Runs one of the functions in supabase/migrations. */
 export async function call(name, args = {}) {
@@ -61,18 +68,60 @@ export function showNotice(notice) {
   showNotice.timer = setTimeout(() => useSession.setState({ notice: '' }), 4000);
 }
 
-export async function startDemo() {
-  const { openDemo } = await import('../demo/demo.js');
-  demo = await openDemo();
-  visit++;
-  sessionStorage.setItem('demo', '1');
-  await refreshMe();
+/**
+ * Loads a part of the app that is not in the first download. After an update on the server, a page that
+ * was already open asks for files that are gone. It then loads the new version, once, instead of mixing both.
+ */
+export async function loadPart(open) {
+  try {
+    return await open();
+  } catch (error) {
+    console.error(error);
+    let page;
+    try {
+      page = await (await fetch('/', { cache: 'no-store' })).text();
+    } catch {
+      throw new Error('There is no internet right now. Connect and try again.');
+    }
+    if (!page.includes(document.querySelector('script[type=module][src]').getAttribute('src'))) {
+      const tried = recall('updated');
+      remember('updated');
+      if (!tried && recall('updated')) location.reload(); // without storage it could reload for ever
+      throw new Error('CampusArena was just updated. Reload the page.', { cause: error });
+    }
+    throw new Error('This browser could not open the practice game. Close other tabs or try another browser.', { cause: error });
+  }
+}
+
+let opening = null;
+
+export function startDemo() {
+  opening ??= (async () => {
+    demo = await loadPart(async () => (await import('../demo/demo.js')).openDemo());
+    visit++;
+    remember('demo');
+    forget('updated');
+    await refreshMe();
+  })().finally(() => { opening = null; });
+  return opening;
+}
+
+/** Opens practice mode from a page inside the app, and says there why if it fails. */
+export async function reopenDemo() {
+  useSession.setState({ status: 'loading' });
+  try {
+    await startDemo();
+    showNotice('Practice started again from the beginning.');
+  } catch (error) {
+    closeDemo();
+    useSession.setState({ status: 'offline', me: null, problem: error.message });
+  }
 }
 
 function closeDemo() {
   demo?.close();
   demo = null;
-  sessionStorage.removeItem('demo');
+  forget('demo');
 }
 
 async function auth(action) {
@@ -113,7 +162,7 @@ export async function setPassword(password) {
 async function forgetLogin(notice) {
   visit++;
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-  localStorage.removeItem(SESSION); // Supabase keeps it when its server does not answer
+  forget(SESSION); // Supabase keeps it when its server does not answer
   useSession.setState({ status: 'visitor', me: null });
   if (notice) showNotice(notice);
 }
@@ -128,18 +177,14 @@ export async function logOut() {
 }
 
 export async function restoreSession() {
+  if (recall('demo')) return reopenDemo();
   try {
-    if (sessionStorage.getItem('demo')) {
-      await startDemo();
-      return showNotice('Practice started again from the beginning.');
-    }
     const { data, error } = supabase ? await supabase.auth.getSession() : { data: {} };
     if (data.session) return await refreshMe();
     if (error && !(error.status >= 400 && error.status < 500)) throw error;
     useSession.setState({ status: 'visitor', me: null });
   } catch (error) {
-    closeDemo();
-    if (!error.loggedOut) useSession.setState({ status: 'offline', me: null });
+    if (!error.loggedOut) useSession.setState({ status: 'offline', me: null, problem: '' });
   }
 }
 

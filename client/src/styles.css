@@ -341,3 +341,47 @@ form > .row, .account form > .button { margin-top: 24px; }
   .top-end { gap: 2px; }
   .top nav + .top-end .balance { gap: 5px; padding-inline: 2px; font-size: 1.1rem; }
 }
+
+/* What happens to the coins, step by step */
+.what-if { padding-block: 56px 20px; }
+.what-if .options { grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+a.option { height: 100%; text-align: center; text-decoration: none; }
+.stories { margin-block: 20px; }
+.stories a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 16px 2px; font-weight: 650; text-decoration: none; background: var(--white); border: 2.5px solid var(--line); border-radius: 22px; }
+.stories a:hover, .stories [aria-current] { color: #fff; background: var(--ink); border-color: var(--ink); }
+.purses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; text-align: center; }
+.purses div { padding: 10px 4px 6px; line-height: 1.1; background: var(--white); border-radius: 16px; }
+.purses dt { font-size: 1rem; color: var(--soft); }
+.purses dd { font-weight: 800; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.purses .holding { background: var(--coin); }
+.purses .holding dt { color: inherit; }
+.purses .wrong { background: #ffdfe1; }
+.explain .what-now { justify-content: start; }
+.latest { display: grid; gap: 12px; }
+.latest .success, .latest .error { margin: 0; }
+.explain .button { font-size: 1.25rem; }
+.explain [aria-disabled='true'] { opacity: .55; cursor: default; }
+.moved { display: flex; flex-wrap: wrap; gap: 2px 18px; font-variant-numeric: tabular-nums; }
+.refused { display: block; font-weight: 700; color: #7b0c16; }
+.effect { font-size: 1.25rem; }
+.happened { display: grid; gap: 10px; padding-left: 1.4em; list-style: decimal; }
+.happened b { font-weight: 700; }
+.happened .moved { color: var(--soft); }
+.compare { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.compare th, .compare td { padding: 8px 6px 6px; text-align: right; border-top: 2px solid var(--sky); }
+.compare thead th { border: 0; font-weight: 600; color: var(--soft); }
+.compare th:first-child { text-align: left; }
+summary { min-height: 44px; padding-top: 10px; font-weight: 600; cursor: pointer; }
+pre { overflow-x: auto; padding: 12px; font-size: .95rem; background: var(--sky); border-radius: 12px; }
+.after-how { margin: 18px auto 0; text-align: center; }
+.coins-now { display: flex; gap: 10px; font-size: 1.05rem; color: var(--soft); }
+.coins-now .coin { margin-top: .1em; }
+@media (max-width: 900px) {
+  .explain .what-now { order: 0; }
+  .explain { gap: 14px; }
+}
+@media (max-width: 640px) {
+  .stories { flex-wrap: nowrap; margin-inline: -16px; padding: 4px 16px 8px; overflow-x: auto; }
+  .stories a { flex: none; }
+  .explain .board { aspect-ratio: 2 / 1; }
+}

@@ -24,7 +24,7 @@ function place(sides, teamSize, team, index) {
 }
 
 /** The playing surface with everyone on it and the prize in the middle. */
-export default function Board({ game, size, teamSize, players, stake, meId, winningTeam, onJoin, busy, large }) {
+export default function Board({ game, size, teamSize, players, stake, meId, winningTeam, onJoin, busy, large, prizeLabel }) {
   const sides = size / teamSize;
   const spots = [];
   for (let team = 1; team <= sides; team++) {
@@ -38,7 +38,7 @@ export default function Board({ game, size, teamSize, players, stake, meId, winn
   return (
     <div className={`board${large ? ' board-large' : ''}${size > 2 ? ' board-crowded' : ''}${size > 4 ? ' board-full' : ''}`}>
       <Surface game={game} />
-      <Prize amount={stake * size} />
+      <Prize amount={stake * size} label={prizeLabel} />
       {spots.map(({ team, player, next, style }, i) => {
         if (player) {
           const won = winningTeam && player.team === winningTeam;

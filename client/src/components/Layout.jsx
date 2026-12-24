@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { call, logOut, refreshMe, useSession } from '../lib/api';
 import { when } from '../lib/format';
+import { plainNews } from '../lib/words';
 import Brand from './Brand';
 import Face from './Face';
 import HowItWorks from './HowItWorks';
@@ -50,7 +51,7 @@ function News({ unseen }) {
           <h2>News</h2>
           {error && <p className="error">{error}</p>}
           {items?.length === 0 && <p>No news yet. You will see it here when someone joins your game.</p>}
-          <ul>{items?.map((item) => <li key={item.id} className={item.seen ? '' : 'new'}><Link to={item.path} onClick={close}>{item.message}<time>{when(item.at)}</time></Link></li>)}</ul>
+          <ul>{items?.map((item) => <li key={item.id} className={item.seen ? '' : 'new'}><Link to={item.path} onClick={close}>{plainNews(item)}<time>{when(item.at)}</time></Link></li>)}</ul>
         </div>
       )}
     </div>
@@ -85,6 +86,7 @@ export default function Layout({ children }) {
       <main id="main" className="wrap">{children}</main>
       <dialog ref={help} aria-labelledby="help-title" onClick={(event) => event.target === help.current && help.current.close()}>
         <h2 id="help-title" tabIndex={-1} autoFocus>How does this work?</h2><HowItWorks />
+        <p className="after-how"><Link to="/how">What if you do not agree, or someone does not come?</Link></p>
         <form method="dialog"><button className="button button-main">Got it</button></form>
       </dialog>
     </>

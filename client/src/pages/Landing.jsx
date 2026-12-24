@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { startDemo, useSession } from '../lib/api';
+import { Link } from 'react-router-dom';
+import { useSession } from '../lib/api';
+import { usePractice } from '../lib/usePractice';
+import { STORIES } from '../demo/stories';
 import Board from '../components/Board';
 import Brand from '../components/Brand';
 import HowItWorks from '../components/HowItWorks';
@@ -11,24 +13,10 @@ const YOU = { id: 'you', name: 'You', team: 2 };
 const SHOWN = ['Table Tennis', 'Chess', 'Carrom', 'FIFA / EA FC', 'Mario Kart', 'Valorant'];
 
 export default function Landing() {
-  const navigate = useNavigate();
   const status = useSession((s) => s.status);
   const [game, setGame] = useState(SHOWN[0]);
   const [joined, setJoined] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const [error, setError] = useState('');
-
-  const practise = async () => {
-    setOpening(true);
-    setError('');
-    try {
-      if (status !== 'demo') await startDemo();
-      navigate('/matches');
-    } catch {
-      setError('Practice mode could not be loaded. Check your internet and try again.');
-      setOpening(false);
-    }
-  };
+  const { practise, opening, error } = usePractice();
 
   return (
     <div className="landing">
@@ -46,6 +34,7 @@ export default function Landing() {
             </div>
             {error && <p className="error" role="alert">{error}</p>}
             <p className="quiet">You can try it without an account. Coins are only for fun, never real money.</p>
+            <p><Link to="/how">Is it fair? See what happens to the coins</Link></p>
           </div>
           <div>
             <Board large game={game} size={2} teamSize={1} stake={50} meId="you" players={joined ? [RIYA, YOU] : [RIYA]} onJoin={() => setJoined(true)} />
@@ -55,6 +44,8 @@ export default function Landing() {
         </section>
         <section className="band"><div className="wrap"><h2>It is this easy</h2><HowItWorks />
           <div className="row row-center"><button type="button" className="button button-main button-big" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button></div></div></section>
+        <section className="wrap what-if"><h2>What if something goes wrong?</h2><p className="lead">Choose one and see what happens to the coins, step by step.</p>
+          <ul className="options">{STORIES.map((story) => <li key={story.id}><Link className="option" to={`/how?story=${story.id}`}><strong>{story.title}</strong></Link></li>)}</ul></section>
       </main>
       <footer className="wrap"><p>Made by Shaurya Pratap Singh. The first version was a team project with Aujasya Rajput, Aryan Singh Damara and kshlgrg.</p><a href="https://github.com/sps-exe/CampusArena">Source code</a></footer>
     </div>

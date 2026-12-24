@@ -1,8 +1,5 @@
 // A full CampusArena in the browser: the real rules, with made-up players who answer on their own.
-import { PGlite } from '@electric-sql/pglite';
-import initial from '../../supabase/migrations/0001_initial.sql?raw';
-import fairPlay from '../../supabase/migrations/0002_fair_play.sql?raw';
-import { createDatabase } from './database';
+import { openRules } from './rules';
 
 const PLAYERS = ['Riya Menon', 'Arjun Nair', 'Meera Iyer', 'Kabir Sethi', 'Ishaan Bose', 'Tara Kulkarni', 'Nikhil Rao', 'Zoya Khan'];
 const HELLO = ['I am in. Common room at the start time?', 'Joined! Tell me where to find you.', 'Good luck. I will be there five minutes early.'];
@@ -11,7 +8,7 @@ const later = (hours) => new Date(Math.ceil((Date.now() + hours * HOUR) / (HOUR 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export async function openDemo() {
-  const { pg, addPlayer, callAs } = await createDatabase(PGlite, [initial, fairPlay]);
+  const { pg, addPlayer, callAs } = await openRules();
   const you = await addPlayer('Sam Player', 'you@campus.edu', 'Northfield College');
   const bots = [];
   for (const [i, name] of PLAYERS.entries()) bots.push(await addPlayer(name, `player${i}@campus.edu`, i % 3 ? 'Northfield College' : 'Lakeside Institute'));
