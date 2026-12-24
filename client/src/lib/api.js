@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
-import { forget, recall, remember } from './storage';
 import { plainError } from './words';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -69,40 +68,41 @@ export function showNotice(notice) {
 }
 
 /**
- * Loads a part of the app that is not in the first download. After an update on the server, a page that
- * was already open asks for files that are gone. It then loads the new version, once, instead of mixing both.
+ * Loads a part of the app that is not in the first download. That fails when the internet is gone, and also
+ * after an update, when a page that was already open asks for old files. Browsers remember such a failure
+ * until the page loads again, so that happens here, once. Nobody gets a mix of old and new files.
  */
-export async function loadPart(open) {
+async function loadPart(open, page = location.href) {
   try {
-    return await open();
+    const part = await open();
+    sessionStorage.removeItem('reloaded');
+    return part;
   } catch (error) {
     console.error(error);
-    let page;
-    try {
-      page = await (await fetch('/', { cache: 'no-store' })).text();
-    } catch {
-      throw new Error('There is no internet right now. Connect and try again.');
+    const online = await fetch('/', { method: 'HEAD', cache: 'no-store' }).then(() => true, () => false);
+    if (!online) throw new Error('There is no internet right now. Connect and try again.', { cause: error });
+    if (!sessionStorage.getItem('reloaded') && sessionStorage instanceof Storage) { // the stand-in for blocked storage would forget it and reload for ever
+      sessionStorage.setItem('reloaded', '1');
+      location.replace(page);
+      return new Promise(() => {});
     }
-    if (!page.includes(document.querySelector('script[type=module][src]').getAttribute('src'))) {
-      const tried = recall('updated');
-      remember('updated');
-      if (!tried && recall('updated')) location.reload(); // without storage it could reload for ever
-      throw new Error('CampusArena was just updated. Reload the page.', { cause: error });
-    }
-    throw new Error('This browser could not open the practice game. Close other tabs or try another browser.', { cause: error });
+    sessionStorage.removeItem('reloaded');
+    throw new Error('This browser could not open the practice game. Close other tabs, reload the page or try another browser.', { cause: error });
   }
 }
+
+/** An empty CampusArena with the real rules, for the page that explains them. */
+export const loadRules = () => loadPart(async () => (await import('../demo/rules.js')).openRules());
 
 let opening = null;
 
 export function startDemo() {
   opening ??= (async () => {
-    demo = await loadPart(async () => (await import('../demo/demo.js')).openDemo());
+    sessionStorage.setItem('demo', '1');
+    demo = await loadPart(async () => (await import('../demo/demo.js')).openDemo(), '/matches');
     visit++;
-    remember('demo');
-    forget('updated');
     await refreshMe();
-  })().finally(() => { opening = null; });
+  })().catch((error) => { closeDemo(); throw error; }).finally(() => { opening = null; });
   return opening;
 }
 
@@ -113,7 +113,6 @@ export async function reopenDemo() {
     await startDemo();
     showNotice('Practice started again from the beginning.');
   } catch (error) {
-    closeDemo();
     useSession.setState({ status: 'offline', me: null, problem: error.message });
   }
 }
@@ -121,7 +120,7 @@ export async function reopenDemo() {
 function closeDemo() {
   demo?.close();
   demo = null;
-  forget('demo');
+  sessionStorage.removeItem('demo');
 }
 
 async function auth(action) {
@@ -162,7 +161,7 @@ export async function setPassword(password) {
 async function forgetLogin(notice) {
   visit++;
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-  forget(SESSION); // Supabase keeps it when its server does not answer
+  localStorage.removeItem(SESSION); // Supabase keeps it when its server does not answer
   useSession.setState({ status: 'visitor', me: null });
   if (notice) showNotice(notice);
 }
@@ -177,7 +176,7 @@ export async function logOut() {
 }
 
 export async function restoreSession() {
-  if (recall('demo')) return reopenDemo();
+  if (sessionStorage.getItem('demo')) return reopenDemo();
   try {
     const { data, error } = supabase ? await supabase.auth.getSession() : { data: {} };
     if (data.session) return await refreshMe();

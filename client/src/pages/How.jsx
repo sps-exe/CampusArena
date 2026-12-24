@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { loadPart, useSession } from '../lib/api';
+import { loadRules, useSession } from '../lib/api';
 import { coins } from '../lib/format';
 import { usePractice } from '../lib/usePractice';
 import { plainError } from '../lib/words';
@@ -143,7 +143,7 @@ export default function How() {
   useEffect(() => {
     let mine = null;
     let left = false;
-    loadPart(async () => (await import('../demo/rules.js')).openRules()).then((database) => {
+    loadRules().then((database) => {
       mine = createStage(database);
       if (left) mine.close(); else setStage(mine);
     }, (failure) => { if (!left) setProblem(failure.message); });

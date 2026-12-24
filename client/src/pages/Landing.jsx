@@ -45,7 +45,7 @@ export default function Landing() {
         <section className="band"><div className="wrap"><h2>It is this easy</h2><HowItWorks />
           <div className="row row-center"><button type="button" className="button button-main button-big" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button></div></div></section>
         <section className="wrap what-if"><h2>What if something goes wrong?</h2><p className="lead">Choose one and see what happens to the coins, step by step.</p>
-          <ul className="options">{STORIES.map((story) => <li key={story.id}><Link className="option" to={`/how?story=${story.id}`}><strong>{story.title}</strong></Link></li>)}</ul></section>
+          <ul className="options">{STORIES.slice(1).map((story) => <li key={story.id}><Link className="option" to={`/how?story=${story.id}`}><strong>{story.title}</strong></Link></li>)}</ul></section>
       </main>
       <footer className="wrap"><p>Made by Shaurya Pratap Singh. The first version was a team project with Aujasya Rajput, Aryan Singh Damara and kshlgrg.</p><a href="https://github.com/sps-exe/CampusArena">Source code</a></footer>
     </div>
