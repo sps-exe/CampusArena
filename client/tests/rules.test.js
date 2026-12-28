@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../src/demo/database.js';
 
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
-const migrations = [read('0001_initial'), read('0002_fair_play')];
+const migrations = [read('0001_initial'), read('0002_fair_play'), read('0003_campus_now')];
 const soon = () => new Date(Date.now() + 3_600_000).toISOString();
 
 let ana, ben, cal, dev;
@@ -188,7 +188,7 @@ test('matches from before the new rules still show the right winner', async () =
   const [x, y] = [await add('Xi', 'x@mit.edu', 'MIT'), await add('Yan', 'y@mit.edu', 'MIT')];
   const { rows } = await old.query("insert into lobbies (title, game, host_id, bid_amount, status, winner_id) values ('Old game', 'Chess', $1, 0, 'completed', $2) returning id", [x, y]);
   await old.query('insert into lobby_players (lobby_id, user_id) values ($1, $2), ($1, $3)', [rows[0].id, x, y]);
-  await old.exec(migrations[1]);
+  for (const sql of migrations.slice(1)) await old.exec(sql);
   const [first] = await call(x, 'leaderboard');
   assert.deepEqual([first.name, first.won], ['Yan', 1]);
 });
@@ -224,4 +224,26 @@ test('the wallet adds up to the balance', async () => {
   assert.ok((await callAs(ben, 'my_notifications')).length > 0);
   assert.equal((await me(ben)).unseen, 0);
   assert.equal((await callAs(ana, 'get_player', { player: ben })).email, undefined);
+});
+
+test('the Play page shows who is here and what just happened, without private data', async () => {
+  const id = await matchOf(ana, { stake: 20 });
+  await callAs(ben, 'join_match', { match: id });
+  for (const p of [ana, ben]) await callAs(p, 'vote_result', { match: id, pick: 2 });
+  const cup = await cupOf(dev);
+  await callAs(cal, 'join_tournament', { cup });
+  await me(ben);
+
+  let now = await callAs(ana, 'campus_now');
+  assert.deepEqual(now.online.map((p) => p.name), ['Ben'], 'only players with an open page, and not yourself');
+  const [joined, match] = now.happened;
+  assert.deepEqual([joined.kind, joined.winners[0].name, joined.title], ['joined', 'Cal', 'Hostel cup']);
+  assert.deepEqual([match.kind, match.winners[0].name, match.losers[0].name, match.path], ['match', 'Ben', 'Ana', `/matches/${id}`]);
+  assert.doesNotMatch(JSON.stringify(now), /@|credits/);
+
+  await callAs(dev, 'leave_tournament', { cup });
+  await pg.exec("update profiles set last_seen = now() - interval '3 minutes'");
+  now = await callAs(ana, 'campus_now');
+  assert.deepEqual([now.online, now.happened.length], [[], 1], 'cancelled cups and closed pages disappear');
+  await assert.rejects(callAs(null, 'campus_now'), /Log in first/);
 });

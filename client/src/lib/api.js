@@ -37,7 +37,7 @@ function explain(error) {
 }
 
 // status: 'loading', 'visitor', 'player', 'demo' or 'offline'
-export const useSession = create(() => ({ status: 'loading', me: null, notice: '', problem: '' }));
+export const useSession = create(() => ({ status: 'loading', me: null, notice: '', problem: '', replay: null }));
 
 /** Runs one of the functions in supabase/migrations. */
 export async function call(name, args = {}) {
@@ -160,6 +160,7 @@ export async function setPassword(password) {
 
 async function forgetLogin(notice) {
   visit++;
+  useSession.setState({ replay: null });
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   localStorage.removeItem(SESSION); // Supabase keeps it when its server does not answer
   useSession.setState({ status: 'visitor', me: null });
@@ -168,6 +169,7 @@ async function forgetLogin(notice) {
 
 export async function logOut() {
   visit++;
+  useSession.setState({ replay: null });
   if (demo) {
     closeDemo();
     return restoreSession(); // a real login from before the demo is still there

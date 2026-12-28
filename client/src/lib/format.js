@@ -32,3 +32,11 @@ export const sideOf = (match, team) => match.players.filter((player) => player.t
 export const sideName = (match, team) => sideOf(match, team).map((player) => shortName(player, match.players)).join(' and ');
 
 export const hasStarted = (match) => Date.parse(match.startsAt) <= Date.now();
+
+/** Does any of these texts contain every word that was typed? */
+export function matches(typed, ...texts) {
+  const all = texts.join(' ').toLowerCase();
+  return typed.toLowerCase().split(/\s+/).every((word) => all.includes(word));
+}
+
+export const winRate = (won, played) => (played ? `${Math.round((won / played) * 100)}%` : '0%');

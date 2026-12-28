@@ -60,6 +60,12 @@ export async function openDemo() {
   await pg.query(`update notifications set seen = true where id not in (select id from notifications where user_id = $1 order by id desc limit 2)`, [you]);
   await pg.query("update credit_entries set created_at = now() - interval '14 days' where kind = 'welcome'");
 
+  const around = () => pg.query('update profiles set last_seen = now() where id = any($1)', [[riya, meera, kabir, zoya]]); // their pages are open
+  await around();
+
+  // The players joined these cups one after the other, not all at once
+  await pg.query('update tournament_participants p set registered_at = now() - n.nr * interval \'95 minutes\' from (select tournament_id, user_id, row_number() over (order by registered_at desc) as nr from tournament_participants) n where n.tournament_id = p.tournament_id and n.user_id = p.user_id');
+
   // Now and then one of the players does the next sensible thing.
   const attempt = (...args) => callAs(...args).catch(() => {}); // a full match or an empty balance is fine here
   let busy = false;
@@ -67,6 +73,7 @@ export async function openDemo() {
     if (busy) return;
     busy = true;
     try {
+      await around();
       const { rows: matches } = await pg.query(`select l.id, l.status, l.team_size, l.max_players / l.team_size as sides, y.team as mine,
           (select winning_team from match_votes v where v.lobby_id = l.id and v.team = y.team) as vote,
           (select count(*)::int from match_messages c where c.lobby_id = l.id and c.user_id <> $1) as said

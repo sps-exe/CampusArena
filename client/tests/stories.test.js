@@ -8,7 +8,7 @@ import { plainError, plainNews } from '../src/lib/words.js';
 
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
 const sql = read('0002_fair_play');
-const stage = createStage(await createDatabase(PGlite, [read('0001_initial'), sql]));
+const stage = createStage(await createDatabase(PGlite, [read('0001_initial'), sql, read('0003_campus_now')]));
 after(() => stage.close());
 
 const playAll = async (story, cuts) => {
