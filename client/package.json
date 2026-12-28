@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test tests/rules.test.js tests/stories.test.js tests/carrom.test.js tests/why.test.js"
+    "test": "node --test tests/rules.test.js tests/stories.test.js tests/carrom.test.js tests/why.test.js tests/fixes.test.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

@@ -6,10 +6,10 @@ import { createDatabase } from '../src/demo/database.js';
 import { explain, replayFor } from '../src/lib/why.js';
 
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
-const { pg, addPlayer, callAs } = await createDatabase(PGlite, ['0001_initial', '0002_fair_play', '0003_campus_now'].map(read));
+const { pg, addPlayer, callAs } = await createDatabase(PGlite, ['0001_initial', '0002_fair_play', '0003_campus_now', '0004_fixes'].map(read));
 after(() => pg.close());
 const [ana, ben, cal] = await Promise.all(['Ana', 'Ben', 'Cal'].map((name) => addPlayer(name, `${name.toLowerCase()}@iitd.ac.in`, 'IIT Delhi')));
-const soon = () => new Date(Date.now() + 3_600_000).toISOString();
+const soon = () => new Date(Date.now() + 60_000).toISOString(); // results can be given from 10 minutes before the start
 
 /** Does something as a player, and returns what the screen says about it, like useAction. */
 async function act(player, name, args) {

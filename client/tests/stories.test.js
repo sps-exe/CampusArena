@@ -8,7 +8,7 @@ import { plainError, plainNews } from '../src/lib/words.js';
 
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
 const sql = read('0002_fair_play');
-const stage = createStage(await createDatabase(PGlite, [read('0001_initial'), sql, read('0003_campus_now')]));
+const stage = createStage(await createDatabase(PGlite, [read('0001_initial'), sql, read('0003_campus_now'), read('0004_fixes')]));
 after(() => stage.close());
 
 const playAll = async (story, cuts) => {
@@ -55,7 +55,7 @@ test('starting another story stops the one before', async () => {
 });
 
 test('pop-ups from the database use the words of the screens', () => {
-  const messages = [...sql.matchAll(/raise exception '([^']+)'/g)].map((found) => plainError(found[1]));
+  const messages = [...(sql + read('0004_fixes')).matchAll(/raise exception '([^']+)'/g)].map((found) => plainError(found[1]));
   assert.ok(messages.length > 30);
   for (const message of messages) assert.doesNotMatch(message, /\b(host|stake|entry fee|top.?up|free-for-all|sign(ed)?.up|format)\b/i, message);
 

@@ -18,6 +18,7 @@ export async function openDemo() {
   const play = async (players, title, game, winner, daysAgo) => {
     const match = await host(players[0], title, game, '1v1', 40, 1);
     await callAs(players[1], 'join_match', { match });
+    await pg.query('update lobbies set starts_at = now() where id = $1', [match]); // a result needs a game that has started
     for (const player of players) await callAs(player, 'vote_result', { match, pick: winner });
     await pg.query("update lobbies set finished_at = now() - make_interval(days => $2), starts_at = now() - make_interval(days => $2) where id = $1", [match, daysAgo]);
     await pg.query('update credit_entries set created_at = now() - make_interval(days => $2) where lobby_id = $1', [match, daysAgo]);

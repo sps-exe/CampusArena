@@ -5,8 +5,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { createDatabase } from '../src/demo/database.js';
 
 const read = (name) => readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8');
-const migrations = [read('0001_initial'), read('0002_fair_play'), read('0003_campus_now')];
-const soon = () => new Date(Date.now() + 3_600_000).toISOString();
+const migrations = [read('0001_initial'), read('0002_fair_play'), read('0003_campus_now'), read('0004_fixes')];
+const soon = () => new Date(Date.now() + 60_000).toISOString(); // results can be given from 10 minutes before the start
 
 let ana, ben, cal, dev;
 const { pg, addPlayer, callAs } = await createDatabase(PGlite, migrations);
