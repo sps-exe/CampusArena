@@ -15,7 +15,7 @@ It began as a student group project. Shaurya Pratap Singh later rebuilt it, with
 - Always see the next step: wait, play, or say who won
 - After every action, see what it did to the coins, why, and what would go wrong without that rule
 - Send messages to agree on a place
-- Join or run a cup for 4, 8 or 16 players
+- Join or run a cup for 4, 8 or 16 players. Your own cups are listed first, and cup wins show on Winners
 - See who is here now, what just happened, who wins most, and where every coin went
 
 ![A game after joining: the board, the next step, and a scoreboard that explains the coins](docs/game.webp)
@@ -56,14 +56,15 @@ npm run dev
 
 The demo works right away. `npm test` checks the rules.
 
-For real accounts, create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in order, and copy `.env.example` to `.env.local` with your project's address and publishable key.
+For real accounts, create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in order (`0001` to `0004`; on an older installation run the new ones before you publish the new app), and copy `.env.example` to `.env.local` with your project's address and publishable key.
 
 ## Limits
 
 - Sign-up accepts addresses ending in .edu, .edu.in, .ac.in and similar. It does not prove that someone still studies there.
 - Pages refresh every few seconds instead of instantly.
-- If one side stays silent for two days, the other side's answer counts. If they never agree, the coins go back after a week.
-- In a cup the host is the referee and can decide a game, for example when a player does not show up.
+- A winner can be named from ten minutes before the game time. If one side still says nothing two days after the game time, the other side's answer counts. If they never agree, the coins go back after a week.
+- The app cannot tell friends from strangers. In a game for three or more without teams, two friends can agree on a result against the third. In a team, one player's answer speaks for the team. Two players can have the same name.
+- In a cup the person who started it is the referee and can decide any game, for example when a player does not show up. So join cups of a referee you trust.
 
 ## Who made it
 

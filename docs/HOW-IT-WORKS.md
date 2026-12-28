@@ -19,7 +19,7 @@ CampusArena solves them in that order: a list of open games, coins that are put 
 | Start | You answer one question at a time | `create_match` saves the game and takes your coins |
 | Join | "You are in!" | `join_match` locks the game, checks that a place is free, takes the coins |
 | Play | A chat to agree on the place | `send_message` checks that you are one of the players |
-| Say who won | "I won" or "Arjun won" | `vote_result` saves one answer for each side |
+| Say who won | "I won" or "Arjun won", from the game time on | `vote_result` saves one answer for each side. It takes no winner more than ten minutes before the start |
 | Same answer | The coins fly to the winner | `finish_match` pays once and closes the game |
 | Different answers | "You do not agree yet" | Nothing is paid. After a week everyone gets the coins back |
 
@@ -44,7 +44,9 @@ After each step a dark scoreboard says how many coins you have, how many are in 
 
 ## When somebody does not answer
 
-`close_overdue` runs each time someone opens the list of games. Nobody joined for a day: closed, coins back. One side silent for two days: the other answer counts. No agreement for a week: closed, coins back. There is no extra server that has to wake up for this.
+`close_overdue` runs whenever someone opens a list, a game, a cup, their coins or just keeps the app open. Nobody joined for a day: closed, coins back, and nobody can join it any more. One side silent two days after the game time: the other answer counts. No agreement for a week: closed, coins back. There is no extra server that has to wake up for this.
+
+Before the start nobody can name a winner. Without that rule, a player could say "I won" a week early and be paid because the other one was still waiting for the day. Calling a game off works at any time.
 
 ## Cups
 
@@ -82,13 +84,13 @@ The first one locks the row of the game. The second waits, then reads the new st
 Then the answers differ and nobody is paid. A lie only works on someone who stays silent for two days, and the bell warns that player. What the app cannot know is who really won.
 
 **Can friends cheat together?**
-Yes. Someone could lose on purpose to give coins to a friend. That is one reason why coins are worth nothing and can never be real money.
+Yes. Someone could lose on purpose to give coins to a friend, a referee can favour a friend, and in a game without teams two can agree against a third. That is one reason why coins are worth nothing and can never be real money.
 
 **Why does the page ask every few seconds and not use live updates?**
 It is simple and it recovers on its own after bad internet. With many players at once, live updates (Supabase Realtime) would save a lot of requests. That is the first thing to change for a bigger campus.
 
 **How do you test it?**
-`npm test` starts Postgres in memory and plays games with several players: joins, lies, silence, cups with an uneven number, someone who tries to read tables. It also checks every story with and without its rule, every explanation, and that a carrom game always ends.
+`npm test` starts Postgres in memory and plays games with several players: joins, lies, silence, early answers, expired games, invisible names, cups with an uneven number, someone who tries to read tables. It also checks every story with and without its rule, every explanation, and that a carrom game always ends.
 
 **What was the hardest part?**
 Deciding what happens when people do nothing. Winning is easy to write. Silence, half-full games and players who disagree need a rule each, or coins get stuck.
