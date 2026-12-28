@@ -8,6 +8,7 @@ import { NAME, NAME_HINT, coinQuestion, gameQuestion, timeQuestion } from '../li
 import Prize from '../components/Prize';
 import Surface from '../components/Surface';
 import Wizard from '../components/Wizard';
+import { wizard } from '../lib/wizard';
 
 export default function NewTournament() {
   const me = useSession((s) => s.me);
@@ -28,7 +29,9 @@ export default function NewTournament() {
 
   const create = async () => {
     const id = await run('create_tournament', { title: form.title, game: form.game, size: form.size, fee: form.fee, prize: form.prize, starts_at: new Date(Math.max(form.starts, Date.now() + 60_000)).toISOString(), rules: form.rules });
-    if (id) navigate(`/tournaments/${id}`, { replace: true });
+    if (!id) return;
+    wizard.made = true;
+    navigate(`/tournaments/${id}`, { replace: true });
   };
 
   return (

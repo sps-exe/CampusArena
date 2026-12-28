@@ -10,7 +10,7 @@ import Brand from '../components/Brand';
 import Count from '../components/Count';
 import Stands from '../components/Stands';
 
-const RULES = 'https://github.com/sps-exe/CampusArena/blob/main/client/supabase/migrations/0002_fair_play.sql';
+const RULES = 'https://github.com/sps-exe/CampusArena/tree/main/client/supabase/migrations';
 const BEFORE = { you: 500, riya: 500, held: 0, match: null };
 const total = (now) => now.you + now.riya + now.held;
 
@@ -134,13 +134,8 @@ export default function How() {
   const [stage, setStage] = useState(null);
   const [problem, setProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const chips = useRef(null);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    const chip = chips.current.querySelector('[aria-current]');
-    chips.current.scrollLeft = chip.offsetLeft - chips.current.offsetLeft - 60;
-  }, [story]);
+  useEffect(() => { window.scrollTo(0, 0); }, [story]);
 
   useEffect(() => {
     let mine = null;
@@ -162,11 +157,11 @@ export default function How() {
         <h1>What happens to the coins?</h1>
         <p className="lead">These are the app’s real rules. Only Riya and the clock are pretend.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <nav className="chips stories" ref={chips} aria-label="Choose a story">{STORIES.map(({ id, title }) => <Link key={id} to={`/how?story=${id}`} aria-current={id === story.id ? 'true' : undefined}>{title}</Link>)}</nav>
+        <nav className="chips stories" aria-label="Choose a story">{STORIES.map(({ id, title }) => <Link key={id} to={`/how?story=${id}`} aria-current={id === story.id ? 'true' : undefined}>{title}</Link>)}</nav>
         <Story key={story.id} story={story} stage={stage} problem={problem} onRetry={() => { setProblem(''); setAttempt(attempt + 1); }} />
         <section className="panel"><h2>And in a cup?</h2>
           <p>Whoever starts a cup is its referee. When two players do not agree, or one does not come, the referee says who won. That is why the referee cannot play. The winner of the cup gets all the coins, and if the cup is called off everyone gets theirs back.</p>
-          <p className="quiet">All rules are in <a href={RULES}>one file you can read</a>. Coins are only for fun, never real money.</p></section>
+          <p className="quiet">All rules are in <a href={RULES}>files you can read</a>. Coins are only for fun, never real money.</p></section>
       </main>
     </div>
   );

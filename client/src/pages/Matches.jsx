@@ -12,6 +12,7 @@ import Search from '../components/Search';
 import Surface from '../components/Surface';
 
 function whatNow(match) {
+  if (match.status === 'open' && hasStarted(match)) return { note: 'Its time has passed. Nobody joined yet', action: 'See the game' };
   if (match.status === 'open') return { note: `Waiting for ${match.size - match.players.length} more ${match.size - match.players.length === 1 ? 'player' : 'players'}`, action: 'See the game' };
   if (!hasStarted(match)) return { note: `Everyone is here! Play ${when(match.startsAt)}`, action: 'See the game' };
   return { note: 'Did you play? Say who won!', action: 'Say who won' };

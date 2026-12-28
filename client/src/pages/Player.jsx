@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { logOut, useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
 import { GAMES, gameName } from '../lib/games';
@@ -8,6 +8,7 @@ import Face from '../components/Face';
 import Load from '../components/Load';
 import MatchCard from '../components/MatchCard';
 import Surface from '../components/Surface';
+import Trophy from '../components/Trophy';
 
 function EditProfile({ me, onDone, refresh }) {
   const { run, busy, error } = useAction(refresh);
@@ -50,7 +51,8 @@ export default function Player() {
           <div><dt>Games won</dt><dd>{player.won}</dd></div><div><dt>Games played</dt><dd>{player.played}</dd></div>
           <div><dt>Win rate</dt><dd>{winRate(player.won, player.played)}</dd></div><div><dt>Cups won</dt><dd>{player.cups}</dd></div>
         </dl>
-        {player.matches.length > 0 && <section><h2>Plays</h2><ul className="plays">{GAMES.map((game) => [game, player.matches.filter((match) => match.game === game).length]).filter(([, times]) => times > 0).map(([game, times]) => <li key={game}><Surface game={game} /><strong>{gameName(game)}</strong><span>{times} {times === 1 ? 'game' : 'games'}</span></li>)}</ul></section>}
+        {player.trophies?.length > 0 && <section><h2>Cups won</h2><ul className="trophies">{player.trophies.map((cup) => <li key={cup.id}><Link to={`/tournaments/${cup.id}`}><Trophy /><span><strong>{cup.title}</strong>{gameName(cup.game)}</span></Link></li>)}</ul></section>}
+        {player.matches.length > 0 && <section><h2>Plays</h2><ul className="plays">{GAMES.filter((game) => player.plays?.[game]).map((game) => <li key={game}><Surface game={game} /><strong>{gameName(game)}</strong><span>{player.plays[game]} {player.plays[game] === 1 ? 'game' : 'games'}</span></li>)}</ul></section>}
         <section><h2>Last games</h2>{player.matches.length
           ? <div className="cards">{player.matches.map((match) => <MatchCard key={match.id} match={match} meId={me.id} title={gameName(match.game)} note={match.players.find((p) => p.id === id).team === match.winningTeam ? 'Won' : 'Lost'} />)}</div>
           : <div className="empty"><p>No finished games yet.</p></div>}</section>

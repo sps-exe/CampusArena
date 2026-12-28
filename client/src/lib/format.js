@@ -33,6 +33,17 @@ export const sideName = (match, team) => sideOf(match, team).map((player) => sho
 
 export const hasStarted = (match) => Date.parse(match.startsAt) <= Date.now();
 
+/** The database takes a winner from ten minutes before the start. */
+export const canSayWhoWon = (match) => Date.parse(match.startsAt) - 600_000 <= Date.now();
+
+/** "in 20 hours", "in 5 minutes", or "" once the time is here. */
+export function until(value) {
+  const minutes = Math.round((Date.parse(value) - Date.now()) / 60_000);
+  if (minutes < 1) return '';
+  const [amount, unit] = minutes < 90 ? [minutes, 'minute'] : minutes < 36 * 60 ? [Math.round(minutes / 60), 'hour'] : [Math.round(minutes / 1440), 'day'];
+  return new Intl.RelativeTimeFormat('en').format(amount, unit);
+}
+
 /** Does any of these texts contain every word that was typed? */
 export function matches(typed, ...texts) {
   const all = texts.join(' ').toLowerCase();

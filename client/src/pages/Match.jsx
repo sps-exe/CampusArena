@@ -4,7 +4,7 @@ import { refreshMe, useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
 import { replayFor } from '../lib/why';
 import { gameName } from '../lib/games';
-import { coins, firstName, hasStarted, sideName, sideOf, when } from '../lib/format';
+import { canSayWhoWon, coins, firstName, hasStarted, sideName, sideOf, until, when } from '../lib/format';
 import Board from '../components/Board';
 import Face from '../components/Face';
 import Load from '../components/Load';
@@ -37,7 +37,7 @@ function Chat({ match, meId, refresh }) {
   );
 }
 
-function WhoWon({ match, action, place, onBack }) {
+function WhoWon({ match, action, place, early, onBack }) {
   const [choosing, setChoosing] = useState(false);
   const sides = Array.from({ length: match.size / match.teamSize }, (_, i) => i + 1);
   const mine = match.votes.find((vote) => vote.team === match.myTeam);
@@ -49,11 +49,23 @@ function WhoWon({ match, action, place, onBack }) {
   const theySay = (team, pick) => (pick === 0 ? 'We did not play' : pick === team ? `${we} won` : `${pick === match.myTeam ? (match.teamSize > 1 ? 'Your team' : 'You') : sideName(match, pick)} won`);
   const talk = match.teamSize > 1 ? 'say' : 'says';
 
+  // Before the start nobody can have won. All that can be said is that the game will not happen.
+  if (early) {
+    const asked = others.find((vote) => vote.pick === 0);
+    return (
+      <>
+        <h2>{mine ? 'You asked to call this game off' : asked ? `${sideName(match, asked.team)} ${talk}: “We will not play.” Is that right?` : 'Call this game off?'}</h2>
+        <p className="lead">{mine ? 'Now the others must agree.' : 'Everyone gets their coins back when both sides agree.'} If you still want to play, just play, and say who won afterwards.</p>
+        {!mine && <button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => vote(0)}>Yes, call it off</button>}
+        <button type="button" className="text-link" onClick={onBack}>Back to the game</button>
+      </>
+    );
+  }
   if (sides.length === 2 && other && !mine && !choosing) return (
     <>
       <h2>{sideName(match, other.team)} {talk}: “{theySay(other.team, other.pick)}.” Is that right?</h2>
       <div className="answers"><button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => vote(other.pick)}>Yes</button><button type="button" className="button button-big" onClick={() => setChoosing(true)}>No</button></div>
-      <p className="quiet">If you do not answer for two days, their answer counts.</p>
+      <p className="quiet">If you say nothing until two days after the game time, their answer counts.</p>
     </>
   );
   if (mine && !choosing) return (
@@ -61,7 +73,7 @@ function WhoWon({ match, action, place, onBack }) {
       <h2>{match.teamSize > 1 ? 'Your team said' : 'You said'}: “{theySay(match.myTeam, mine.pick)}.”</h2>
       {against.length > 0
         ? <><ul>{against.map((vote) => <li key={vote.team}>{sideName(match, vote.team)} {talk}: “{theySay(vote.team, vote.pick)}.”</li>)}</ul><p className="lead">Talk about it below. {sides.length === 2 ? 'When you both say the same' : 'When more than half of you say the same'}, the coins are given out. If you never agree, everyone gets their coins back after a week.</p></>
-        : <p className="lead">Now {sides.length === 2 ? sideName(match, sides.find((team) => team !== match.myTeam)) : 'the others'} must say the same. If nobody answers for two days, your answer counts{sides.length > 2 && ' when one more player agrees'}.</p>}
+        : <p className="lead">Now {sides.length === 2 ? sideName(match, sides.find((team) => team !== match.myTeam)) : 'the others'} must say the same. If nobody answers until two days after the game time, your answer counts{sides.length > 2 && ' when one more player agrees'}.</p>}
       <button type="button" className="button" onClick={() => setChoosing(true)}>Change my answer</button>
     </>
   );
@@ -114,7 +126,7 @@ export default function Match() {
   const lastAction = useSession((s) => s.replay);
   const data = useData('get_match', { match: id }, 4000);
   const action = useAction(data.refresh);
-  const [played, setPlayed] = useState(false);
+  const [played, setPlayed] = useState(null); // null: not pressed, false: closed again
   const status = data.data?.status;
   const panel = useRef(null);
   useEffect(() => { if (status) refreshMe().catch(() => {}); }, [status]); // the prize shows up in the top bar at once
@@ -126,12 +138,13 @@ export default function Match() {
       const replay = replayFor(lastAction, match);
       const over = match.status === 'completed' || match.status === 'cancelled';
       const missing = match.size - match.players.length;
-      const askNow = match.status === 'in_progress' && match.myTeam && (played || match.votes.length > 0 || hasStarted(match));
+      const early = !canSayWhoWon(match);
+      const askNow = match.status === 'in_progress' && match.myTeam && (early ? played ?? match.votes.length > 0 : played || match.votes.length > 0 || hasStarted(match));
       const step = over ? 3 : askNow ? 2 : match.status === 'in_progress' ? 1 : 0;
       const hosting = match.host.id === me.id;
       const join = (side) => action.run('join_match', { match: id, side });
       const short = match.stake - me.credits;
-      const place = <ul className="facts"><li><strong>When</strong>{when(match.startsAt)}</li><li><strong>Where</strong>{match.rules || (!match.myTeam ? 'Join first, then ask in the messages' : match.host.id === meId ? 'Tell them in the messages below' : 'Ask in the messages below')}</li></ul>;
+      const place = <ul className="facts"><li><strong>When</strong><span>{when(match.startsAt)}{!over && (until(match.startsAt) ? `, ${until(match.startsAt)}` : match.status === 'open' && '. This time has passed: the game closes a day after it')}</span></li><li><strong>Where</strong>{match.rules || (!match.myTeam ? 'Join first, then ask in the messages' : match.host.id === meId ? 'Tell them in the messages below' : 'Ask in the messages below')}</li></ul>;
 
       return (
         <>
@@ -142,9 +155,11 @@ export default function Match() {
             <Stands cheer={match.status === 'completed'}><Board {...match} large meId={me.id} busy={action.busy} onJoin={match.status === 'open' && !match.myTeam && short <= 0 ? join : undefined} /></Stands>
             <section className="panel what-now" ref={panel} tabIndex={-1} aria-live="polite">
               {over ? <Finished match={match} />
-                : askNow ? <WhoWon match={match} action={action} place={place} onBack={played && !match.votes.length ? () => setPlayed(false) : null} />
+                : askNow ? <WhoWon match={match} action={action} place={place} early={early} onBack={early || (played && !match.votes.length) ? () => setPlayed(false) : null} />
                 : match.status === 'in_progress' ? (match.myTeam
-                  ? <><h2>Everyone is here. Go and play!</h2>{place}<button type="button" className="button button-main button-big" onClick={() => setPlayed(true)}>We finished playing</button></>
+                  ? <><h2>Everyone is here. {early ? 'See you there!' : 'Go and play!'}</h2>{place}{early
+                    ? <><p className="lead">You can say who won from the game time.</p><button type="button" className="text-link" onClick={() => setPlayed(true)}>We will not play. Call it off.</button></>
+                    : <button type="button" className="button button-main button-big" onClick={() => setPlayed(true)}>We finished playing</button>}</>
                   : <><h2>This game is full</h2><Link className="button button-main button-big" to="/matches">Find another game</Link></>)
                 : match.myTeam
                   ? <><h2>Waiting for {missing} more {missing === 1 ? 'player' : 'players'}…</h2><p className="lead">You can close this page. The bell tells you when someone joins.</p>{place}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Face from './Face';
+import Trophy from './Trophy';
 
 const NAMES = ['Riya', 'Arjun', 'Meera', 'Kabir', 'Tara', 'Nikhil', 'Zoya', 'Ishaan'];
 // Who wins round one, round two and the final
@@ -36,7 +37,7 @@ export default function CupShow() {
     <div className="cup-show">
       <div className="cup-tree">
         <svg className="cup-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={lines()} fill="none" vectorEffect="non-scaling-stroke" /></svg>
-        <span className={`cup-prize${round === 3 ? ' taken' : ''}`} aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M13 6h22v13a11 11 0 0 1-22 0z" fill="#ffc21f" /><path d="M13 10H5c0 8 4 11 9 11M35 10h8c0 8-4 11-9 11" fill="none" stroke="#ffc21f" strokeWidth="4" /><path d="M21 29h6v7h7v6H14v-6h7z" fill="#e39a00" /></svg></span>
+        <span className={`cup-prize${round === 3 ? ' taken' : ''}`} aria-hidden="true"><Trophy /></span>
         {NAMES.map((name, i) => {
           const { x, y, out } = place(i, round);
           return <span key={name} className={`cup-player${out ? ' out' : ''}${round === 3 && !out ? ' champ' : ''}`} style={{ transform: `translate(${x}cqw, ${y}cqh)` }}><span><Face player={{ name }} mood={out ? 'sad' : 'happy'} /><b>{name}</b></span></span>;

@@ -10,7 +10,9 @@ const SESSION = 'campusarena-session';
 export const linkError = new URLSearchParams(location.hash.slice(1)).has('error')
   ? 'This link has expired or was already used. Ask for a new one below.' : '';
 
-const supabase = url && key ? createClient(url, key, { auth: { storageKey: SESSION } }) : null;
+// A request that never answers would stop a page from refreshing for ever.
+const timed = (input, options) => fetch(input, { ...options, signal: options?.signal ?? AbortSignal.timeout(20_000) });
+const supabase = url && key ? createClient(url, key, { auth: { storageKey: SESSION }, global: { fetch: timed } }) : null;
 let demo = null;
 let visit = 0; // goes up at every login and logout, so late answers from before are ignored
 
