@@ -19,12 +19,12 @@ import NotFound from './pages/NotFound';
 function PlayersOnly() {
   const { status, problem } = useSession();
   const { pathname } = useLocation();
-  if (status === 'loading') return <p className="page-loading" role="status">Opening CampusArena…</p>;
+  if (status === 'loading') return <div className="court court-play"><p className="page-loading" role="status">Opening CampusArena…</p></div>;
   if (status === 'offline') return (
-    <main className="wrap"><div className="empty"><p>{problem || 'CampusArena does not answer right now. Check your internet and try again.'}</p>
+    <main className="court court-play"><div className="wrap"><div className="empty"><p>{problem || 'CampusArena does not answer right now. Check your internet and try again.'}</p>
       <div className="row row-center">{problem
         ? <button type="button" className="button button-main" onClick={reopenDemo}>Try again</button>
-        : <><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={reopenDemo}>Practise instead</button></>}</div></div></main>
+        : <><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={reopenDemo}>Practise instead</button></>}</div></div></div></main>
   );
   if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname }} replace />;
   return <Layout><Outlet /></Layout>;

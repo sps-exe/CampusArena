@@ -51,10 +51,10 @@ const Battleground = () => <>
 </>;
 
 const Smash = () => <>
-  <rect width="320" height="180" fill="#33285c" />
-  <path d="M0 180 70 96l44 40 60-74 62 66 34-30 50 60v22z" fill="#42356f" />
-  <g fill="#c9b8f2"><rect x="40" y="70" width="76" height="8" rx="4" /><rect x="204" y="70" width="76" height="8" rx="4" /><rect x="122" y="36" width="76" height="8" rx="4" /></g>
-  <path d="M22 128h276l-30 30H52z" fill="#8f7bd0" /><path d="M22 128h276v7H22z" fill="#c9b8f2" />
+  <rect width="320" height="180" fill="#123a63" />
+  <path d="M0 180 70 96l44 40 60-74 62 66 34-30 50 60v22z" fill="#1b5288" />
+  <g fill="#ffe2a0"><rect x="40" y="70" width="76" height="8" rx="4" /><rect x="204" y="70" width="76" height="8" rx="4" /><rect x="122" y="36" width="76" height="8" rx="4" /></g>
+  <path d="M22 128h276l-30 30H52z" fill="#ff8a3c" /><path d="M22 128h276v7H22z" fill="#ffe2a0" />
 </>;
 
 const Kart = () => <>

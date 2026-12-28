@@ -13,6 +13,8 @@ const RING = {
   8: [[12, 25], [37, 17], [63, 17], [88, 25], [12, 75], [37, 83], [63, 83], [88, 75]]
 };
 
+const COLOURS = ['#ff7a26', '#2f63f0', '#ffc21f', '#e5322b', '#19b3a6', '#ffffff', '#7a3b1d', '#9bd84a'];
+
 /** Where a player stands, in percent. Two sides face each other; without teams everyone stands around the prize. */
 function place(sides, teamSize, team, index) {
   if (sides > 2) {
@@ -31,14 +33,14 @@ export default function Board({ game, size, teamSize, players, stake, meId, winn
     const members = players.filter((player) => player.team === team);
     for (let i = 0; i < teamSize; i++) {
       const [left, top] = place(sides, teamSize, team, i);
-      spots.push({ team, player: members[i], next: i === members.length, style: { left: `${left}%`, top: `${top}%` } });
+      spots.push({ team, player: members[i], next: i === members.length, style: { left: `${left}%`, top: `${top}%`, '--team': COLOURS[team - 1] } });
     }
   }
 
   return (
     <div className={`board${large ? ' board-large' : ''}${size > 2 ? ' board-crowded' : ''}${size > 4 ? ' board-full' : ''}`}>
       <Surface game={game} />
-      <Prize amount={stake * size} label={prizeLabel} />
+      <Prize amount={stake * size} label={prizeLabel} gone={winningTeam > 0} />
       {spots.map(({ team, player, next, style }, i) => {
         if (player) {
           const won = winningTeam && player.team === winningTeam;

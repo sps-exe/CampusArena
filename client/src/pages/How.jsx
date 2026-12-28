@@ -151,7 +151,7 @@ export default function How() {
   }, [attempt]);
 
   return (
-    <div className="landing">
+    <div className="landing court court-coins">
       <header className="top"><div className="wrap"><Brand />
         <div className="top-end">{signedIn ? <Link className="button button-small" to="/matches">Go to my games</Link>
           : <button type="button" className="button button-small" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button>}</div>

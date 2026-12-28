@@ -22,7 +22,7 @@ function useForm(submit) {
 
 function Shell({ title, game, children }) {
   return (
-    <div className="account">
+    <div className="account court court-play">
       <div className="account-form"><Brand /><main><h1>{title}</h1>{children}</main></div>
       <div className="account-side"><Surface game={game} /></div>
     </div>

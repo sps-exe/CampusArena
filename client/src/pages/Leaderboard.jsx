@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useData } from '../lib/useData';
 import { GAMES, gameName } from '../lib/games';
-import { firstName } from '../lib/format';
+import { firstName, winRate } from '../lib/format';
 import Face from '../components/Face';
 import Load from '../components/Load';
 
@@ -28,8 +28,8 @@ export default function Leaderboard() {
         const players = all.filter((player) => player.won > 0);
         if (!players.length) return <div className="empty"><p>No winners here yet. It could be you!</p><Link className="button button-main" to="/matches">Play a game</Link></div>;
         return <>
-          <ol className="podium">{players.slice(0, 3).map((player, i) => <li key={player.id} className={`place-${i + 1}`}><Link to={`/players/${player.id}`}><Face player={player} /><strong>{player.id === me.id ? 'You' : firstName(player)}</strong><span>{wins(player.won)}</span></Link><b>{i + 1}</b></li>)}</ol>
-          {players.length > 3 && <ol className="ranking" start={4}>{players.slice(3).map((player, i) => <li key={player.id} className={player.id === me.id ? 'mine' : ''}><b>{i + 4}</b><Face player={player} /><p><Link to={`/players/${player.id}`}>{player.id === me.id ? 'You' : player.name}</Link><span>{player.college}</span></p><strong>{wins(player.won)}</strong></li>)}</ol>}
+          <ol className="podium">{players.slice(0, 3).map((player, i) => <li key={player.id} className={`place-${i + 1}`}><Link to={`/players/${player.id}`}><Face player={player} /><strong>{player.id === me.id ? 'You' : firstName(player)}</strong><span>{wins(player.won)}</span><span>{winRate(player.won, player.played)} of {player.played}</span></Link><b>{i + 1}</b></li>)}</ol>
+          {players.length > 3 && <ol className="ranking" start={4}>{players.slice(3).map((player, i) => <li key={player.id} className={player.id === me.id ? 'mine' : ''}><b>{i + 4}</b><Face player={player} /><p><Link to={`/players/${player.id}`}>{player.id === me.id ? 'You' : player.name}</Link><span>{player.college}</span></p><strong>{wins(player.won)}<span>{winRate(player.won, player.played)} of {player.played}</span></strong></li>)}</ol>}
         </>;
       }}</Load>
     </>

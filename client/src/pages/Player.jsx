@@ -2,10 +2,12 @@ import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { logOut, useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
-import { gameName } from '../lib/games';
+import { GAMES, gameName } from '../lib/games';
+import { winRate } from '../lib/format';
 import Face from '../components/Face';
 import Load from '../components/Load';
 import MatchCard from '../components/MatchCard';
+import Surface from '../components/Surface';
 
 function EditProfile({ me, onDone, refresh }) {
   const { run, busy, error } = useAction(refresh);
@@ -46,8 +48,9 @@ export default function Player() {
         {isMe && editing && <EditProfile me={me} refresh={data.refresh} onDone={doneEditing} />}
         <dl className="record">
           <div><dt>Games won</dt><dd>{player.won}</dd></div><div><dt>Games played</dt><dd>{player.played}</dd></div>
-          <div><dt>Cups won</dt><dd>{player.cups}</dd></div>
+          <div><dt>Win rate</dt><dd>{winRate(player.won, player.played)}</dd></div><div><dt>Cups won</dt><dd>{player.cups}</dd></div>
         </dl>
+        {player.matches.length > 0 && <section><h2>Plays</h2><ul className="plays">{GAMES.map((game) => [game, player.matches.filter((match) => match.game === game).length]).filter(([, times]) => times > 0).map(([game, times]) => <li key={game}><Surface game={game} /><strong>{gameName(game)}</strong><span>{times} {times === 1 ? 'game' : 'games'}</span></li>)}</ul></section>}
         <section><h2>Last games</h2>{player.matches.length
           ? <div className="cards">{player.matches.map((match) => <MatchCard key={match.id} match={match} meId={me.id} title={gameName(match.game)} note={match.players.find((p) => p.id === id).team === match.winningTeam ? 'Won' : 'Lost'} />)}</div>
           : <div className="empty"><p>No finished games yet.</p></div>}</section>

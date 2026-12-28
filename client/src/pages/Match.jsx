@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { refreshMe, useSession } from '../lib/api';
 import { useAction, useData } from '../lib/useData';
+import { replayFor } from '../lib/why';
 import { gameName } from '../lib/games';
 import { coins, firstName, hasStarted, sideName, sideOf, when } from '../lib/format';
 import Board from '../components/Board';
 import Face from '../components/Face';
 import Load from '../components/Load';
+import Replay from '../components/Replay';
+import Stands from '../components/Stands';
 import Steps from '../components/Steps';
 
 const QUICK = ['I am coming!', 'Where are you?', 'I am a bit late'];
@@ -108,6 +111,7 @@ function CoinsNow({ match }) {
 export default function Match() {
   const { id } = useParams();
   const me = useSession((s) => s.me);
+  const lastAction = useSession((s) => s.replay);
   const data = useData('get_match', { match: id }, 4000);
   const action = useAction(data.refresh);
   const [played, setPlayed] = useState(false);
@@ -119,12 +123,13 @@ export default function Match() {
   return (
     <Load from={data} missing="This game does not exist.">{(match) => {
       const meId = me.id;
+      const replay = replayFor(lastAction, match);
       const over = match.status === 'completed' || match.status === 'cancelled';
       const missing = match.size - match.players.length;
       const askNow = match.status === 'in_progress' && match.myTeam && (played || match.votes.length > 0 || hasStarted(match));
       const step = over ? 3 : askNow ? 2 : match.status === 'in_progress' ? 1 : 0;
       const hosting = match.host.id === me.id;
-      const join = (side) => action.run('join_match', { match: id, side }, 'You are in!');
+      const join = (side) => action.run('join_match', { match: id, side });
       const short = match.stake - me.credits;
       const place = <ul className="facts"><li><strong>When</strong>{when(match.startsAt)}</li><li><strong>Where</strong>{match.rules || (!match.myTeam ? 'Join first, then ask in the messages' : match.host.id === meId ? 'Tell them in the messages below' : 'Ask in the messages below')}</li></ul>;
 
@@ -134,7 +139,7 @@ export default function Match() {
           <h1 className="match-title">{match.game === 'Custom' ? match.title : gameName(match.game)}</h1>
           {match.myTeam && match.status !== 'cancelled' && <Steps steps={['Players join', 'You play', 'Say who won']} current={step} />}
           <div className="match-page">
-            <Board {...match} large meId={me.id} busy={action.busy} onJoin={match.status === 'open' && !match.myTeam && short <= 0 ? join : undefined} />
+            <Stands cheer={match.status === 'completed'}><Board {...match} large meId={me.id} busy={action.busy} onJoin={match.status === 'open' && !match.myTeam && short <= 0 ? join : undefined} /></Stands>
             <section className="panel what-now" ref={panel} tabIndex={-1} aria-live="polite">
               {over ? <Finished match={match} />
                 : askNow ? <WhoWon match={match} action={action} place={place} onBack={played && !match.votes.length ? () => setPlayed(false) : null} />
@@ -143,13 +148,13 @@ export default function Match() {
                   : <><h2>This game is full</h2><Link className="button button-main button-big" to="/matches">Find another game</Link></>)
                 : match.myTeam
                   ? <><h2>Waiting for {missing} more {missing === 1 ? 'player' : 'players'}…</h2><p className="lead">You can close this page. The bell tells you when someone joins.</p>{place}
-                    <button type="button" className="text-link" disabled={action.busy} onClick={() => window.confirm(hosting ? 'Stop this game? Everyone gets their coins back.' : 'Leave this game? You get your coins back.') && action.run('leave_match', { match: id }, 'You got your coins back')}>{hosting ? 'Stop this game' : 'Leave this game'}</button></>
+                    <button type="button" className="text-link" disabled={action.busy} onClick={() => window.confirm(hosting ? 'Stop this game? Everyone gets their coins back.' : 'Leave this game? You get your coins back.') && action.run('leave_match', { match: id })}>{hosting ? 'Stop this game' : 'Leave this game'}</button></>
                   : <><h2>{firstName(match.host)} wants to play with you</h2>{place}
                     {short > 0 ? <p className="lead">You need {coins(match.stake)} for this game. You have {coins(me.credits)}. <Link to="/wallet">How do I get coins?</Link></p>
                       : <><p className="lead">{match.stake ? `You put in ${coins(match.stake)}. The winner gets ${coins(match.stake * match.size / match.teamSize)}.` : 'It is free, just for fun.'}</p>
                         <button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => join()}>{match.stake ? `Play for ${coins(match.stake)}` : 'Play'}</button></>}</>}
-              <CoinsNow match={match} />
               {action.error && <p className="error" role="alert">{action.error}</p>}
+              {replay ? <Replay key={replay.title} replay={replay} /> : <CoinsNow match={match} />}
             </section>
           </div>
           <div className="split">

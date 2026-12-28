@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useData } from '../lib/useData';
-import { gameName } from '../lib/games';
-import { coins, when } from '../lib/format';
+import { GAMES, gameName } from '../lib/games';
+import { coins, matches as found, when } from '../lib/format';
 import Load from '../components/Load';
 import Prize from '../components/Prize';
+import Search from '../components/Search';
 import Surface from '../components/Surface';
 
 const GROUPS = [['upcoming', 'You can join these'], ['live', 'Being played now'], ['completed', 'Finished']];
@@ -12,13 +14,19 @@ const GROUPS = [['upcoming', 'You can join these'], ['live', 'Being played now']
 export default function Tournaments() {
   const me = useSession((s) => s.me);
   const cups = useData('list_tournaments');
+  const [typed, setTyped] = useState('');
+  const [game, setGame] = useState('');
+  const fits = (cup) => (!game || cup.game === game) && found(typed, cup.title, cup.game, cup.host.name, ...cup.players.map(({ name }) => name));
   return (
     <>
       <div className="page-head"><div><h1>Cups</h1><p className="lead">Many players. Win every game and you win the cup!</p></div><Link className="button button-main" to="/tournaments/new">Start a cup</Link></div>
       <Load from={cups}>{(all) => all.length === 0
         ? <div className="empty"><p>There are no cups yet. Start the first one!</p></div>
-        : GROUPS.map(([status, title]) => {
-          const group = all.filter((cup) => cup.status === status);
+        : <>{all.length > 1 && <div className="filters"><Search value={typed} onChange={setTyped} label="Find a cup or player" />
+          <select value={game} onChange={(e) => setGame(e.target.value)} aria-label="Game"><option value="">All games</option>{GAMES.map((name) => <option key={name} value={name}>{gameName(name)}</option>)}</select></div>}
+        {!all.some(fits) && <div className="empty"><p>No cup fits this.</p><button type="button" className="button" onClick={() => { setTyped(''); setGame(''); }}>Show all cups</button></div>}
+        {GROUPS.map(([status, title]) => {
+          const group = all.filter((cup) => cup.status === status && fits(cup));
           return group.length > 0 && <section key={status}><h2>{title}</h2><div className="cards">{group.map((cup) => {
             const mine = cup.players.some((player) => player.id === me.id) || cup.host.id === me.id;
             const prize = cup.prize + cup.fee * cup.players.length;
@@ -35,7 +43,7 @@ export default function Tournaments() {
               </article>
             );
           })}</div></section>;
-        })}</Load>
+        })}</>}</Load>
     </>
   );
 }
