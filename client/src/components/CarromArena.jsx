@@ -43,6 +43,7 @@ export default function CarromArena() {
   const arena = useRef(null); // the game and its picture
   const aim = useRef({ angle: -Math.PI / 2, power: 0.6 });
   const pulling = useRef(false);
+  const played = useRef(false);
 
   useEffect(() => {
     const timers = new Set();
@@ -78,9 +79,14 @@ export default function CarromArena() {
     return () => { timers.forEach(clearTimeout); me.view.close(); };
   }, []);
 
-  useEffect(() => { if (stage === 'ask' || stage === 'end') question.current?.focus({ preventScroll: true }); }, [stage, said, question]);
+  // The pressed button is gone now, so whoever plays with the keyboard goes on with what took its place.
+  useEffect(() => {
+    if (stage === 'ask' || stage === 'end') question.current?.focus({ preventScroll: true });
+    else if (played.current && document.activeElement === document.body) board.current.querySelector('button')?.focus({ preventScroll: true });
+  }, [stage, spot, said, question]);
 
   const join = () => {
+    played.current = true;
     flyCoins(you.current.querySelector('.coin'), pot.current);
     setPurses({ you: 450, riya: 450, held: 100 });
     arena.current.view.cheer('all', 2.2);

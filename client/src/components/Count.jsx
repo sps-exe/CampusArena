@@ -7,7 +7,10 @@ export default function Count({ value, delay = 0 }) {
   const shown = useRef(value);
   useEffect(() => {
     const from = shown.current;
-    const text = (n) => { shown.current = n; box.current.textContent = n.toLocaleString(); };
+    const text = (n) => {
+      if (!box.current) return; // the page changed in the middle of counting
+      shown.current = n; box.current.textContent = n.toLocaleString();
+    };
     if (from === value || calm()) return text(value);
     let frame;
     const start = performance.now() + delay;

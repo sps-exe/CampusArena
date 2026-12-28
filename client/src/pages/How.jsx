@@ -7,6 +7,8 @@ import { plainError } from '../lib/words';
 import { STORIES, createStage, damage } from '../demo/stories';
 import Board from '../components/Board';
 import Brand from '../components/Brand';
+import Count from '../components/Count';
+import Stands from '../components/Stands';
 
 const RULES = 'https://github.com/sps-exe/CampusArena/blob/main/client/supabase/migrations/0002_fair_play.sql';
 const BEFORE = { you: 500, riya: 500, held: 0, match: null };
@@ -15,10 +17,10 @@ const total = (now) => now.you + now.riya + now.held;
 function Purses({ now }) {
   return (
     <dl className="purses">
-      <div><dt>You</dt><dd>{now.you}</dd></div>
-      <div className={now.held ? 'holding' : ''}><dt>Held</dt><dd>{now.held}</dd></div>
-      <div><dt>Riya</dt><dd>{now.riya}</dd></div>
-      <div className={total(now) > total(BEFORE) ? 'wrong' : ''}><dt>Total</dt><dd>{total(now).toLocaleString()}</dd></div>
+      <div><dt>You</dt><dd><Count value={now.you} /></dd></div>
+      <div className={now.held ? 'holding' : ''}><dt>Held</dt><dd><Count value={now.held} /></dd></div>
+      <div><dt>Riya</dt><dd><Count value={now.riya} /></dd></div>
+      <div className={total(now) > total(BEFORE) ? 'wrong' : ''}><dt>Total</dt><dd><Count value={total(now)} /></dd></div>
     </dl>
   );
 }
@@ -92,7 +94,7 @@ function Story({ story, stage, problem, onRetry }) {
   return (
     <div className="match-page explain">
       <div>
-        <Board large game="Carrom" size={2} teamSize={1} stake={now.held / 2} prizeLabel="held" players={match?.players ?? []} winningTeam={match?.winningTeam} meId={match?.players.find((player) => player.name === 'Sam Player')?.id} />
+        <Stands cheer={match?.status === 'completed'}><Board large game="Carrom" size={2} teamSize={1} stake={now.held / 2} prizeLabel="held" players={match?.players ?? []} winningTeam={match?.winningTeam} meId={match?.players.find((player) => player.name === 'Sam Player')?.id} /></Stands>
         <Purses now={now} />
       </div>
       <section className="panel what-now" ref={panel} tabIndex={-1} aria-label={story.title}>

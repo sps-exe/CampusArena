@@ -111,7 +111,7 @@ export async function reopenDemo() {
   useSession.setState({ status: 'loading' });
   try {
     await startDemo();
-    showNotice('Practice started again from the beginning.');
+    if (!/^\/(how|login|signup|new-password)?$/.test(location.pathname)) showNotice('Practice started again from the beginning.');
   } catch (error) {
     useSession.setState({ status: 'offline', me: null, problem: error.message });
   }
