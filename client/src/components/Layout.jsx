@@ -58,6 +58,13 @@ function News({ unseen }) {
   );
 }
 
+// The first click of a double click can change the page, and the second must not press what appears there.
+const ignoreSecondClick = (event) => {
+  if (event.detail < 2 || !event.target.closest('a, button')) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 export default function Layout({ children }) {
   const { me, status } = useSession();
   const { pathname } = useLocation();
@@ -83,7 +90,7 @@ export default function Layout({ children }) {
           <Link className="my-face" to={`/players/${me.id}`} aria-label="My page"><Face player={me} /></Link>
         </div>
       </div></header>
-      <main id="main" className="wrap">{children}</main>
+      <main id="main" className="wrap" onClickCapture={ignoreSecondClick}>{children}</main>
       <dialog ref={help} aria-labelledby="help-title" onClick={(event) => event.target === help.current && help.current.close()}>
         <h2 id="help-title" tabIndex={-1} autoFocus>How does this work?</h2><HowItWorks />
         <p className="after-how"><Link to="/how">What if you do not agree, or someone does not come?</Link></p>
