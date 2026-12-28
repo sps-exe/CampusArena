@@ -2,14 +2,16 @@
 import { GOAL, POCKET, POCKETS, STRIKER, inPockets, step } from './carrom.js';
 
 const FRAME = 5.5; // everything is measured in hundredths of the board
-const ROWS = 4;
-const ROW = 6.8;
+const ROWS = 2;
+const ROW = 13.6;
+const FAN = 7.6; // half the size of one spectator
 const FIRST = 50 + FRAME + 5.5; // from the middle to the first row
 export const REACH = FIRST + ROWS * ROW + 1; // from the middle to the outer wall
 const SKINS = ['#f3cda6', '#e3ae7e', '#c98a58', '#a86b3f', '#7d4b2b'];
 const HAIRS = ['#1d1512', '#3b2417', '#241a2b', '#4a2a18'];
-const YOURS = ['#ff7a26', '#ff7a26', '#ffc21f', '#fff8ea'];
-const HERS = ['#2456e6', '#2456e6', '#6fa8ff', '#fff8ea'];
+// Each side of the hall wears one colour, a shade darker in every other row, so it reads as two blocks
+const YOURS = ['#ff9a57', '#f26a12'];
+const HERS = ['#6d97ff', '#3567ee'];
 const PIECES = { white: ['#fdeecb', '#caa066'], black: ['#33241d', '#0f0906'], red: ['#e5322b', '#8d130f'] };
 
 const TAU = Math.PI * 2;
@@ -22,9 +24,9 @@ function drawFan(size, shirt, skin, hair, up) {
   const g = canvas.getContext('2d');
   g.scale(size / 100, size / 100);
   if (up) { g.strokeStyle = shirt; g.lineWidth = 13; g.lineCap = 'round'; g.beginPath(); g.moveTo(46, 26); g.lineTo(74, 12); g.moveTo(46, 74); g.lineTo(74, 88); g.stroke(); disc(g, 78, 11, 8, skin); disc(g, 78, 89, 8, skin); }
-  g.fillStyle = shirt; g.beginPath(); g.ellipse(44, 50, 19, 33, 0, 0, TAU); g.fill();
-  disc(g, 50, 50, 19, skin);
-  g.fillStyle = hair; g.beginPath(); g.arc(47, 50, 19, 0.85, TAU - 0.85); g.closePath(); g.fill();
+  g.fillStyle = shirt; g.beginPath(); g.ellipse(44, 50, 25, 47, 0, 0, TAU); g.fill();
+  disc(g, 52, 50, 23, skin);
+  g.fillStyle = hair; g.beginPath(); g.arc(49, 50, 23, 0.85, TAU - 0.85); g.closePath(); g.fill();
   return canvas;
 }
 
@@ -53,10 +55,10 @@ function crowd() {
   const next = (max) => { n = (n * 1103515245 + 12345) % 2147483648; return (n >>> 8) % max; };
   const fans = [];
   for (let row = 0; row < ROWS; row++) {
-    for (const seat of seats(FIRST + (row + 0.5) * ROW, 14 + row * ROW, 7.1)) {
-      if (Math.abs(seat.x) < 13.5 || (seat.x > 0 && Math.abs(seat.y) < 13.5) || next(14) === 0) continue; // the three gates, and a few empty seats
+    for (const seat of seats(FIRST + (row + 0.5) * ROW, 14 + row * ROW, 13.6)) {
+      if (Math.abs(seat.x) < 16 || (seat.x > 0 && Math.abs(seat.y) < 16)) continue; // the three gates
       const side = seat.y > 0 ? 0 : 1;
-      fans.push({ ...seat, side, look: seat.look, shirt: next(4), skin: next(5), hair: next(4), late: next(100) / 100, around: Math.atan2(seat.y, seat.x) });
+      fans.push({ ...seat, side, look: seat.look, shirt: row % 2, skin: next(5), hair: next(4), late: next(100) / 100, around: Math.atan2(seat.y, seat.x) });
     }
   }
   return fans;
@@ -70,8 +72,13 @@ function drawGround(size, u, ratio) {
   const box = (half, corner, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(-half, -half, half * 2, half * 2, corner); g.fill(); };
   // Stands: a wall, then steps that get lighter towards the floor
   box(REACH, 45, '#04261a');
-  const steps = ['#0a4a31', '#0d573a', '#0a4a31', '#0d573a'];
+  const steps = ['#0a4a31', '#0d573a'];
   for (let row = ROWS - 1; row >= 0; row--) box(FIRST + (row + 1) * ROW, 14 + (row + 0.5) * ROW, steps[row]);
+  // Behind each half of the crowd a solid block of its colour
+  g.save();
+  g.beginPath(); g.roundRect(-REACH + 1.5, -REACH + 1.5, 2 * REACH - 3, 2 * REACH - 3, 43); g.roundRect(-FIRST, -FIRST, 2 * FIRST, 2 * FIRST, 14); g.clip('evenodd');
+  for (const [y, fill] of [[0, '#9c4008'], [-REACH, '#182f7c']]) { g.fillStyle = fill; g.fillRect(-REACH, y, 2 * REACH, REACH); }
+  g.restore();
   g.fillStyle = '#12965a';
   g.fillRect(-13, -REACH + 1, 26, 2 * REACH - 2);
   g.fillRect(0, -13, REACH - 1, 26);
@@ -134,7 +141,7 @@ export function createView(canvas, { still, onRest, onPocket }) {
   };
   const sprite = (fan, up) => {
     const key = [fan.side, fan.shirt, fan.skin, fan.hair, up].join();
-    return sprites[key] ??= drawFan(Math.ceil(9.4 * u * ratio), (fan.side ? HERS : YOURS)[fan.shirt], SKINS[fan.skin], HAIRS[fan.hair], up);
+    return sprites[key] ??= drawFan(Math.ceil(FAN * 2 * u * ratio), (fan.side ? HERS : YOURS)[fan.shirt], SKINS[fan.skin], HAIRS[fan.hair], up);
   };
 
   const jump = (fan, now) => {
@@ -163,7 +170,7 @@ export function createView(canvas, { still, onRest, onPocket }) {
     g.setTransform(u * ratio, 0, 0, u * ratio, size / 2, size / 2);
     for (const fan of fans) {
       const high = still ? 0 : jump(fan, now);
-      const half = 4.7 * (1 + high * 0.24);
+      const half = FAN * (1 + high * 0.18);
       g.save();
       g.translate(fan.x + Math.cos(fan.look) * high * 1.6, fan.y + Math.sin(fan.look) * high * 1.6);
       g.rotate(fan.look);
@@ -215,7 +222,7 @@ export function createView(canvas, { still, onRest, onPocket }) {
     }
     cheers = cheers.filter((cheer) => now - cheer.at < cheer.long * 1000);
     sinking = sinking.filter((coin) => now - coin.at < 240);
-    if (!still && now > hop) { hop = now + 260; fans[Math.floor(Math.random() * fans.length)].hopAt = now; }
+    if (!still && !aim && !rolling && now > hop) { hop = now + 1200; fans[Math.floor(Math.random() * fans.length)].hopAt = now; }
     paint(now);
     if (seen && (rolling || !still || sinking.length)) wake();
   };

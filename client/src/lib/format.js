@@ -11,7 +11,8 @@ export function when(value) {
 }
 
 export const coins = (amount) => `${amount.toLocaleString()} ${Math.abs(amount) === 1 ? 'coin' : 'coins'}`;
-export const firstName = (player) => player.name.split(' ')[0];
+// A very long first name is cut, so that it cannot push a heading over half the screen.
+export const firstName = (player) => player.name.split(' ')[0].replace(/^(.{13}).{2,}$/u, '$1…');
 
 /** A date for <input type="datetime-local">, in the player's own time zone. */
 export function inputDate(value) {

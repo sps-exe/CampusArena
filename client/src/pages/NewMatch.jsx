@@ -54,7 +54,7 @@ export default function NewMatch() {
         <li>{form.stake ? `You put in ${coins(form.stake)} now. You get them back if nobody comes.` : 'Free, just for fun'}</li>
       </ul>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="button" className="button button-main button-big" disabled={busy} onClick={create}>{busy ? 'One moment…' : 'Start my game'}</button>
+      <button type="button" className="button button-main button-big" disabled={busy} aria-busy={busy} onClick={create}>{busy ? 'One moment…' : 'Start my game'}</button>
     </Wizard>
   );
 }

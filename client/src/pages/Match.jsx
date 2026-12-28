@@ -100,7 +100,8 @@ function Finished({ match }) {
   const won = match.myTeam === match.winningTeam;
   return (
     <>
-      {won && prize > 0 && <div className="coin-rain" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <span key={i} className="coin" style={{ left: `${4 + i * 7}%`, animationDelay: `${(i * 5 % 7) / 9}s` }} />)}</div>}
+      {prize > 0 && <div className="coin-rain" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <span key={i} className="coin" style={{ left: `${2 + i * 3.5}%`, animationDelay: `${(i * 5 % 11) / 10}s` }} />)}</div>}
+      <span className="faces champion">{sideOf(match, match.winningTeam).map((player) => <Face key={player.id} player={player} />)}</span>
       <h2>{won ? 'You won!' : `${sideName(match, match.winningTeam)} won`}</h2>
       <p className="lead">{won ? (prize ? `${coins(prize)} are yours.` : 'Well played!') : match.myTeam ? 'Good game! Better luck next time.' : 'This game is over.'}</p>
       <Link className="button button-main button-big" to={again}>Play again</Link>
@@ -133,7 +134,7 @@ export default function Match() {
   useEffect(() => { if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true }); }, [status, played]);
 
   return (
-    <Load from={data} missing="This game does not exist.">{(match) => {
+    <Load from={data} missing="This game does not exist." back="/matches">{(match) => {
       const meId = me.id;
       const replay = replayFor(lastAction, match);
       const over = match.status === 'completed' || match.status === 'cancelled';
@@ -149,7 +150,7 @@ export default function Match() {
       return (
         <>
           <Link className="button button-small" to="/matches">Back</Link>
-          <h1 className="match-title">{match.game === 'Custom' ? match.title : gameName(match.game)}</h1>
+          <h1 className={`match-title${match.game === 'Custom' && match.title.length > 24 ? ' long' : ''}`}>{match.game === 'Custom' ? match.title : gameName(match.game)}</h1>
           {match.myTeam && match.status !== 'cancelled' && <Steps steps={['Players join', 'You play', 'Say who won']} current={step} />}
           <div className="match-page">
             <Stands cheer={match.status === 'completed'}><Board {...match} large meId={me.id} busy={action.busy} onJoin={match.status === 'open' && !match.myTeam && short <= 0 ? join : undefined} /></Stands>
@@ -167,7 +168,7 @@ export default function Match() {
                   : <><h2>{firstName(match.host)} wants to play with you</h2>{place}
                     {short > 0 ? <p className="lead">You need {coins(match.stake)} for this game. You have {coins(me.credits)}. <Link to="/wallet">How do I get coins?</Link></p>
                       : <><p className="lead">{match.stake ? `You put in ${coins(match.stake)}. The winner gets ${coins(match.stake * match.size / match.teamSize)}.` : 'It is free, just for fun.'}</p>
-                        <button type="button" className="button button-main button-big" disabled={action.busy} onClick={() => join()}>{match.stake ? `Play for ${coins(match.stake)}` : 'Play'}</button></>}</>}
+                        <button type="button" className="button button-main button-big" disabled={action.busy} aria-busy={action.busy} onClick={() => join()}>{match.stake ? `Play for ${coins(match.stake)}` : 'Play'}</button></>}</>}
               {action.error && <p className="error" role="alert">{action.error}</p>}
               {replay ? <Replay key={replay.title} replay={replay} /> : <CoinsNow match={match} />}
             </section>

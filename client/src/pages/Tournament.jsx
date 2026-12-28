@@ -50,7 +50,7 @@ export default function Tournament() {
   const pick = (game, player) => run('report_game', { cup: id, round_: game.round, slot_: game.slot, winner_: player.id });
 
   return (
-    <Load from={data} missing="This cup does not exist.">{(cup) => {
+    <Load from={data} missing="This cup does not exist." back="/tournaments">{(cup) => {
       const hosting = cup.host.id === me.id;
       const replay = replayFor(lastAction, cup);
       const playing = cup.players.some((player) => player.id === me.id);
@@ -65,7 +65,7 @@ export default function Tournament() {
       return (
         <>
           <Link className="button button-small" to="/tournaments">Back</Link>
-          <h1 className="match-title">{cup.title}</h1>
+          <h1 className={`match-title${cup.title.length > 24 ? ' long' : ''}`}>{cup.title}</h1>
           <p className="lead">{gameName(cup.game)}. {when(cup.startsAt)}{cup.rules && `. ${cup.rules}`}</p>
           {cup.status !== 'cancelled' && <Steps steps={['Players join', 'Play your games', 'The winner gets the prize']} current={step} />}
           <div className="match-page">

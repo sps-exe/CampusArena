@@ -20,7 +20,7 @@ export default function Landing() {
   const [game, setGame] = useState(SHOWN[1]);
   const [joined, setJoined] = useState(false);
   const { practise, opening, error } = usePractice();
-  const tryIt = <button type="button" className="button button-main button-big" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button>;
+  const tryIt = <button type="button" className="button button-main button-big" onClick={practise} disabled={opening} aria-busy={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button>;
 
   return (
     <div className="landing">
@@ -35,7 +35,7 @@ export default function Landing() {
             <div className="hero-buttons">{tryIt}<Link className="button button-big button-line" to="/signup">Make an account</Link></div>
             {error && <p className="error" role="alert">{error}</p>}
             <p>You can try it without an account. Coins are only for fun, never real money.</p>
-            <p><Link to="/how">Is it fair? See what happens to the coins</Link></p>
+            <p className="fair"><Link to="/how">Is it fair? See what happens to the coins</Link></p>
           </div>
           <CarromArena />
         </div></section>

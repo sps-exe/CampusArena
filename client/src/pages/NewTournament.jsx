@@ -44,7 +44,7 @@ export default function NewTournament() {
         <li>You are the referee. You start the cup and help when players do not agree, so you do not play yourself.</li>
       </ul>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="button" className="button button-main button-big" disabled={busy} onClick={create}>{busy ? 'One moment…' : 'Start my cup'}</button>
+      <button type="button" className="button button-main button-big" disabled={busy} aria-busy={busy} onClick={create}>{busy ? 'One moment…' : 'Start my cup'}</button>
     </Wizard>
   );
 }

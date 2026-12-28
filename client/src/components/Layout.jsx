@@ -81,7 +81,7 @@ export default function Layout({ children }) {
   return (
     <div className={`app court court-${COURTS[pathname.split('/')[1]] ?? 'play'}`}>
       <a className="skip" href="#main">Skip to content</a>
-      {status === 'demo' && <div className="demo-bar"><p>Practice mode: the other players are pretend.</p><button type="button" onClick={async () => { await logOut(); navigate('/'); }}>Stop practising</button></div>}
+      {status === 'demo' && <div className="demo-bar"><p>Practice mode<span className="wide">: the other players are pretend.</span></p><button type="button" onClick={async () => { await logOut(); navigate('/'); }}>Stop<span className="wide"> practising</span></button></div>}
       <header className="top"><div className="wrap">
         <Brand to="/matches" />
         <nav aria-label="Main">{PAGES.map(([to, label, icon]) => <NavLink key={to} to={to} className={`tab-${icon}`}><Icon name={icon} />{label}</NavLink>)}</nav>

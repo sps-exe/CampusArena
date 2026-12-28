@@ -39,7 +39,7 @@ export default function Player() {
   const doneEditing = () => { setEditing(false); heading.current.focus(); };
 
   return (
-    <Load from={data} missing="This player does not exist.">{(player) => (
+    <Load from={data} missing="This player does not exist." back="/leaderboard">{(player) => (
       <>
         <div className="player-head">
           <Face player={player} />

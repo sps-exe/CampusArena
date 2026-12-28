@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { loadRules, useSession } from '../lib/api';
 import { coins } from '../lib/format';
+import { calm } from '../lib/motion';
 import { usePractice } from '../lib/usePractice';
 import { plainError } from '../lib/words';
 import { STORIES, createStage, damage } from '../demo/stories';
@@ -53,6 +54,11 @@ function Story({ story, stage, problem, onRetry }) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   useEffect(() => { if (document.activeElement === document.body) panel.current.focus({ preventScroll: true }); }, [broken, run]); // the pressed button may be gone
+
+  // On one column the board stays on top, so bring what was just explained into view right under it.
+  useEffect(() => {
+    if ((done.length || broken) && matchMedia('(max-width: 900px)').matches) panel.current.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
+  }, [done, broken]);
 
   // One press, one step: a double click must not skip a step.
   const press = (job) => async () => {
@@ -151,7 +157,7 @@ export default function How() {
     <div className="landing court court-coins">
       <header className="top"><div className="wrap"><Brand />
         <div className="top-end">{signedIn ? <Link className="button button-small" to="/matches">Go to my games</Link>
-          : <button type="button" className="button button-small" onClick={practise} disabled={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button>}</div>
+          : <button type="button" className="button button-small" onClick={practise} disabled={opening} aria-busy={opening}>{opening ? 'Getting ready…' : 'Try it now'}</button>}</div>
       </div></header>
       <main className="wrap">
         <h1>What happens to the coins?</h1>
