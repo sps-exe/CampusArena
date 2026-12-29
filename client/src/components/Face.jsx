@@ -1,6 +1,6 @@
 // A little face for every player, always the same for the same player. It is picked from the name
 // without guessing anything about the person, so the hair is short or under a cap for everyone.
-const SHIRTS = ['#2f7de1', '#f08a24', '#1f9d63', '#8a56d8', '#e0559a', '#14a3b8', '#d9a400', '#5b6fd6'];
+const SHIRTS = ['#2f7de1', '#f08a24', '#1f9d63', '#c8372d', '#e8566b', '#14a3b8', '#d9a400', '#0b7d49'];
 const SKINS = ['#f3cda6', '#e3ae7e', '#c98a58', '#a86b3f', '#7d4b2b'];
 const HAIRS = ['#22181c', '#3b2417', '#5a3420', '#17203a'];
 
@@ -26,8 +26,8 @@ export default function Face({ player, mood = 'happy' }) {
       <path d="M8 53a26 26 0 0 1 48 0 32 32 0 0 1-48 0z" fill={SHIRTS[n % 8]} />
       <circle cx="32" cy="30" r="15" fill={SKINS[(n >>> 3) % 5]} />
       <g fill={HAIRS[(n >>> 6) % 4]}>{STYLES[(n >>> 8) % 5]}</g>
-      <g fill="#1d2550"><circle cx="26.500" cy="31" r="2" /><circle cx="37.500" cy="31" r="2" /></g>
-      <path d={mood === 'sad' ? 'M27 40q5-4 10 0' : 'M26 36.500q6 6 12 0'} fill="none" stroke="#1d2550" strokeWidth="2.200" strokeLinecap="round" />
+      <g fill="#06281c"><circle cx="26.500" cy="31" r="2" /><circle cx="37.500" cy="31" r="2" /></g>
+      <path d={mood === 'sad' ? 'M27 40q5-4 10 0' : 'M26 36.500q6 6 12 0'} fill="none" stroke="#06281c" strokeWidth="2.200" strokeLinecap="round" />
     </svg>
   );
 }

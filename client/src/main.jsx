@@ -1,6 +1,8 @@
+import './lib/storage';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/baloo-2';
+import '@fontsource/alfa-slab-one/latin-400.css';
 import './styles.css';
 import App from './App';
 

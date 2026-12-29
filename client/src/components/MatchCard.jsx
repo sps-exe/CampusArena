@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Board from './Board';
 import { gameName } from '../lib/games';
-import { coins, firstName, when } from '../lib/format';
+import { coins, firstName, hasStarted, when } from '../lib/format';
 
 /** One game in a list. The whole card opens it. */
 export default function MatchCard({ match, meId, title, action = 'See the game', note }) {
@@ -12,7 +12,7 @@ export default function MatchCard({ match, meId, title, action = 'See the game',
       <div className="match-info">
         <h3><Link to={`/matches/${match.id}`}>{heading}</Link></h3>
         {note ? <p className="match-note">{note}</p> : <>
-          <p className="two-lines">{when(match.startsAt)}{match.rules && `. ${match.rules}`}</p>
+          <p className="two-lines">{match.status === 'open' && hasStarted(match) ? 'Time has passed: ' : ''}{when(match.startsAt)}{match.rules && `. ${match.rules}`}</p>
           <p className="price">{match.stake ? <><span className="coin" aria-hidden="true" />{coins(match.stake)} to play</> : 'Free, just for fun'}</p>
         </>}
         <span className="button button-main" aria-hidden="true">{action}</span>

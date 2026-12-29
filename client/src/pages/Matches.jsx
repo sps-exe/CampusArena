@@ -1,17 +1,35 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession } from '../lib/api';
 import { useData } from '../lib/useData';
 import { GAMES, gameName } from '../lib/games';
-import { firstName, hasStarted, when } from '../lib/format';
+import { firstName, hasStarted, matches as found, when } from '../lib/format';
+import CampusNow from '../components/CampusNow';
 import HowItWorks from '../components/HowItWorks';
 import Load from '../components/Load';
 import MatchCard from '../components/MatchCard';
+import Search from '../components/Search';
 import Surface from '../components/Surface';
 
 function whatNow(match) {
+  if (match.status === 'open' && hasStarted(match)) return { note: 'Its time has passed. Nobody joined yet', action: 'See the game' };
   if (match.status === 'open') return { note: `Waiting for ${match.size - match.players.length} more ${match.size - match.players.length === 1 ? 'player' : 'players'}`, action: 'See the game' };
   if (!hasStarted(match)) return { note: `Everyone is here! Play ${when(match.startsAt)}`, action: 'See the game' };
   return { note: 'Did you play? Say who won!', action: 'Say who won' };
+}
+
+const FEW = 6;
+
+function OpenGames({ open, meId }) {
+  const [typed, setTyped] = useState('');
+  const [all, setAll] = useState(false);
+  const fitting = open.filter((match) => found(typed, match.title, match.game, match.rules, ...match.players.flatMap(({ name, college }) => [name, college])));
+  return (
+    <section><div className="page-head"><h2>Or join one of these</h2><Search value={typed} onChange={setTyped} label="Find a game, player or place" /></div>
+      {fitting.length ? <div className="cards">{fitting.slice(0, all ? undefined : FEW).map((match) => <MatchCard key={match.id} match={match} meId={meId} action="Play" />)}</div>
+        : <div className="empty"><p>No open game fits “{typed.trim()}”.</p><button type="button" className="button" onClick={() => setTyped('')}>Show all games</button></div>}
+      {!all && fitting.length > FEW && <p className="more"><button type="button" className="button" onClick={() => setAll(true)}>Show {fitting.length - FEW} more</button></p>}</section>
+  );
 }
 
 function OneGame({ game, open, meId }) {
@@ -49,7 +67,8 @@ export default function Matches() {
             })}</div>
           </section>
           {me.played === 0 && mine.length === 0 && <section className="panel"><h2>New here? It is this easy</h2><HowItWorks /></section>}
-          {open.length > 0 && <section><h2>Or join one of these</h2><div className="cards">{open.slice(0, 6).map((match) => <MatchCard key={match.id} match={match} meId={me.id} action="Play" />)}</div></section>}
+          {open.length > 0 && <OpenGames open={open} meId={me.id} />}
+          <CampusNow />
         </>
       );
     }}</Load>

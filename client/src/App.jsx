@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { restoreSession, startDemo, useSession } from './lib/api';
+import { reopenDemo, restoreSession, useSession } from './lib/api';
+import Brand from './components/Brand';
 import Layout from './components/Layout';
+import Scene from './components/Scene';
 import Landing from './pages/Landing';
+import How from './pages/How';
 import { LogIn, NewPassword, SignUp } from './pages/Account';
 import Matches from './pages/Matches';
 import NewMatch from './pages/NewMatch';
@@ -16,18 +19,20 @@ import Player from './pages/Player';
 import NotFound from './pages/NotFound';
 
 function PlayersOnly() {
-  const status = useSession((s) => s.status);
-  const { pathname } = useLocation();
-  if (status === 'loading') return <p className="page-loading" role="status">Opening CampusArena…</p>;
+  const { status, problem } = useSession();
+  const { pathname, search } = useLocation();
+  if (status === 'loading') return <main className="court court-play splash"><Brand /><Scene /><p className="page-loading" role="status"><span className="coin spin" aria-hidden="true" />Opening CampusArena…</p></main>;
   if (status === 'offline') return (
-    <main className="wrap"><div className="empty"><p>CampusArena does not answer right now. Check your internet and try again.</p>
-      <div className="row row-center"><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={() => startDemo()}>Practise instead</button></div></div></main>
+    <main className="court court-play splash"><Brand /><div className="wrap"><div className="empty"><Scene sad /><p>{problem || 'CampusArena does not answer right now. Check your internet and try again.'}</p>
+      <div className="row row-center">{problem
+        ? <button type="button" className="button button-main" onClick={reopenDemo}>Try again</button>
+        : <><button type="button" className="button button-main" onClick={restoreSession}>Try again</button><button type="button" className="button" onClick={reopenDemo}>Practise instead</button></>}</div></div></div></main>
   );
-  if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname }} replace />;
+  if (status === 'visitor') return <Navigate to="/login" state={{ from: pathname + search }} replace />;
   return <Layout><Outlet /></Layout>;
 }
 
-const TITLES = { matches: 'Play', tournaments: 'Cups', leaderboard: 'Winners', wallet: 'Coins', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
+const TITLES = { how: 'What happens to the coins', matches: 'Play', tournaments: 'Cups', leaderboard: 'Winners', wallet: 'Coins', players: 'Player', login: 'Log in', signup: 'Sign up', 'new-password': 'New password' };
 
 function NewPage() {
   const { pathname } = useLocation();
@@ -54,6 +59,7 @@ export default function App() {
       <NewPage />
       <Routes>
         <Route path="/" element={<Landing />} />
+        <Route path="/how" element={<How />} />
         <Route path="/login" element={<LogIn />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/new-password" element={<NewPassword />} />

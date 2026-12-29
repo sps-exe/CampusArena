@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { wizard } from '../lib/wizard';
 
 // A double tap must not answer two questions.
 const tooSoon = (shownAt) => performance.now() - shownAt.current < 350;
@@ -15,10 +16,27 @@ export default function Wizard({ questions, start = 0, ready, children }) {
   const heading = useRef(null);
   const shownAt = useRef(0);
   const wanted = Number(params.get('step')) || start;
-  // After a reload the answers are gone, so begin again.
-  const step = wanted > start && !ready ? start : Math.min(Math.max(wanted, start), questions.length);
+  // After a reload, or Back from the new game, the answers are gone.
+  const stale = wanted > start && !ready;
+  const step = stale ? start : Math.min(Math.max(wanted, start), questions.length);
+  const unwound = useRef(0);
   const question = questions[step];
   useEffect(() => { shownAt.current = performance.now(); heading.current?.focus(); window.scrollTo(0, 0); }, [step]);
+
+  // Takes the old questions out of the Back button's way: to the first one, or right past them after a game was made.
+  useEffect(() => {
+    if (!stale) {
+      if (wanted <= start) wizard.made = false;
+      return;
+    }
+    if (unwound.current === wanted) return;
+    unwound.current = wanted;
+    const pages = Math.min(window.history.state?.idx ?? 0, wanted - start + (wizard.made ? 1 : 0));
+    if (pages) navigate(-pages);
+    else setParams((old) => { old.delete('step'); return old; }, { replace: true });
+  }, [stale, wanted, start, navigate, setParams]);
+  // Opened from a link there is nothing to go back to inside the app.
+  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate('..', { relative: 'path' }));
 
   const next = () => {
     if (tooSoon(shownAt)) return;
@@ -28,7 +46,7 @@ export default function Wizard({ questions, start = 0, ready, children }) {
   return (
     <div className="wizard">
       <div className="wizard-top">
-        <button type="button" className="button button-small" onClick={() => navigate(-1)}>Back</button>
+        <button type="button" className="button button-small" onClick={back}>Back</button>
         <progress max={questions.length} value={step} aria-label={`Question ${Math.min(step + 1, questions.length)} of ${questions.length}`} />
       </div>
       {question ? (

@@ -1,8 +1,5 @@
 // A full CampusArena in the browser: the real rules, with made-up players who answer on their own.
-import { PGlite } from '@electric-sql/pglite';
-import initial from '../../supabase/migrations/0001_initial.sql?raw';
-import fairPlay from '../../supabase/migrations/0002_fair_play.sql?raw';
-import { createDatabase } from './database';
+import { openRules } from './rules';
 
 const PLAYERS = ['Riya Menon', 'Arjun Nair', 'Meera Iyer', 'Kabir Sethi', 'Ishaan Bose', 'Tara Kulkarni', 'Nikhil Rao', 'Zoya Khan'];
 const HELLO = ['I am in. Common room at the start time?', 'Joined! Tell me where to find you.', 'Good luck. I will be there five minutes early.'];
@@ -11,7 +8,7 @@ const later = (hours) => new Date(Math.ceil((Date.now() + hours * HOUR) / (HOUR 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export async function openDemo() {
-  const { pg, addPlayer, callAs } = await createDatabase(PGlite, [initial, fairPlay]);
+  const { pg, addPlayer, callAs } = await openRules();
   const you = await addPlayer('Sam Player', 'you@campus.edu', 'Northfield College');
   const bots = [];
   for (const [i, name] of PLAYERS.entries()) bots.push(await addPlayer(name, `player${i}@campus.edu`, i % 3 ? 'Northfield College' : 'Lakeside Institute'));
@@ -21,6 +18,7 @@ export async function openDemo() {
   const play = async (players, title, game, winner, daysAgo) => {
     const match = await host(players[0], title, game, '1v1', 40, 1);
     await callAs(players[1], 'join_match', { match });
+    await pg.query('update lobbies set starts_at = now() where id = $1', [match]); // a result needs a game that has started
     for (const player of players) await callAs(player, 'vote_result', { match, pick: winner });
     await pg.query("update lobbies set finished_at = now() - make_interval(days => $2), starts_at = now() - make_interval(days => $2) where id = $1", [match, daysAgo]);
     await pg.query('update credit_entries set created_at = now() - make_interval(days => $2) where lobby_id = $1', [match, daysAgo]);
@@ -63,6 +61,12 @@ export async function openDemo() {
   await pg.query(`update notifications set seen = true where id not in (select id from notifications where user_id = $1 order by id desc limit 2)`, [you]);
   await pg.query("update credit_entries set created_at = now() - interval '14 days' where kind = 'welcome'");
 
+  const around = () => pg.query('update profiles set last_seen = now() where id = any($1)', [[riya, meera, kabir, zoya]]); // their pages are open
+  await around();
+
+  // The players joined these cups one after the other, not all at once
+  await pg.query('update tournament_participants p set registered_at = now() - n.nr * interval \'95 minutes\' from (select tournament_id, user_id, row_number() over (order by registered_at desc) as nr from tournament_participants) n where n.tournament_id = p.tournament_id and n.user_id = p.user_id');
+
   // Now and then one of the players does the next sensible thing.
   const attempt = (...args) => callAs(...args).catch(() => {}); // a full match or an empty balance is fine here
   let busy = false;
@@ -70,6 +74,7 @@ export async function openDemo() {
     if (busy) return;
     busy = true;
     try {
+      await around();
       const { rows: matches } = await pg.query(`select l.id, l.status, l.team_size, l.max_players / l.team_size as sides, y.team as mine,
           (select winning_team from match_votes v where v.lobby_id = l.id and v.team = y.team) as vote,
           (select count(*)::int from match_messages c where c.lobby_id = l.id and c.user_id <> $1) as said

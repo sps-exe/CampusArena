@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { linkError, logIn, resendConfirmation, sendResetLink, setPassword, signUp, useSession } from '../lib/api';
 import { collegeOf, isCollegeEmail } from '../lib/colleges';
 import Brand from '../components/Brand';
+import Scene from '../components/Scene';
 import Surface from '../components/Surface';
 
 function useForm(submit) {
@@ -22,9 +23,9 @@ function useForm(submit) {
 
 function Shell({ title, game, children }) {
   return (
-    <div className="account">
+    <div className="account court court-play">
       <div className="account-form"><Brand /><main><h1>{title}</h1>{children}</main></div>
-      <div className="account-side"><Surface game={game} /></div>
+      <div className="account-side"><Surface game={game} /><Scene /></div>
     </div>
   );
 }
@@ -72,7 +73,7 @@ export function LogIn() {
         {!forgot && <Password />}
         {form.error && <p className="error" role="alert">{form.error}</p>}
         {form.done && <p className="success" role="status">{form.done}</p>}
-        <button className="button button-main" disabled={form.busy}>{forgot ? 'Send the link' : form.busy ? 'One moment…' : 'Log in'}</button>
+        <button className="button button-main" disabled={form.busy} aria-busy={form.busy}>{forgot ? 'Send the link' : form.busy ? 'One moment…' : 'Log in'}</button>
       </form>
       {form.code === 'email_not_confirmed' && <p><button type="button" className="text-link" onClick={resend}>Send the confirmation link again</button></p>}
       <p><button type="button" className="text-link" onClick={() => setForgot(!forgot)}>{forgot ? 'Back to log in' : 'Forgot your password?'}</button></p>
@@ -103,7 +104,7 @@ export function SignUp() {
           <div className="field"><label htmlFor="college">College</label><input id="college" name="college" required minLength={2} maxLength={60} value={college ?? collegeOf(email)} onChange={(e) => setCollege(e.target.value)} /></div>
           <Password isNew />
           {form.error && <p className="error" role="alert">{form.error}</p>}
-          <button className="button button-main" disabled={form.busy}>{form.busy ? 'One moment…' : 'Make my account'}</button>
+          <button className="button button-main" disabled={form.busy} aria-busy={form.busy}>{form.busy ? 'One moment…' : 'Make my account'}</button>
         </form>
       )}
       <p>Have an account? <Link to="/login">Log in</Link>. No college email? <Link to="/">You can still try it</Link>.</p>
@@ -123,7 +124,7 @@ export function NewPassword() {
       <form onSubmit={form.onSubmit}>
         <Password label="New password" isNew />
         {form.error && <p className="error" role="alert">{form.error}</p>}
-        <button className="button button-main" disabled={form.busy}>Save password</button>
+        <button className="button button-main" disabled={form.busy} aria-busy={form.busy}>Save password</button>
       </form>
       <p>Link expired? <Link to="/login">Ask for a new one</Link>.</p>
     </Shell>
