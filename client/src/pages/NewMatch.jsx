@@ -45,7 +45,7 @@ export default function NewMatch() {
   };
 
   return (
-    <Wizard questions={questions} ready={form.answered} start={chosen ? 1 : 0}>
+    <Wizard questions={questions} ready={form.answered && Number.isInteger(form.stake)} start={chosen ? 1 : 0}>
       <h1>Ready?</h1>
       <Board large game={form.game} size={form.size} teamSize={form.format.teamSize} stake={form.stake} meId={me.id} players={people} />
       <ul className="summary">

@@ -91,3 +91,11 @@ test('the referee is told when a player leaves the cup', async () => {
   await callAs(ana, 'leave_tournament', { cup });
   assert.equal((await callAs(cal, 'my_notifications'))[0].message, 'Ana left "Hostel cup"');
 });
+
+test('characters from 0005 cannot make a name either, and emoji stay', async () => {
+  for (const code of [0x2066, 0xfe0f, 0x34f, 0x180e, 0xe0020, 0x206a, 0x17b4]) {
+    await assert.rejects(callAs(ana, 'update_profile', { new_name: String.fromCodePoint(code, code), new_college: 'IIT Delhi' }), /Enter your name/);
+  }
+  await callAs(ana, 'update_profile', { new_name: 'Ana \u2764\uFE0F', new_college: 'IIT Delhi' });
+  assert.equal((await callAs(ana, 'get_me')).name, 'Ana \u2764\uFE0F');
+});

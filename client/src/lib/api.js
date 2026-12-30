@@ -50,7 +50,7 @@ export async function call(name, args = {}) {
     if (error) throw error;
     return data;
   } catch (error) {
-    if (error.code === '22P02') return null; // the address does not contain a real id
+    if (error.code === '22P02' && name.startsWith('get_')) return null; // the address does not contain a real id
     const problem = explain(error);
     if (problem.loggedOut && !demo) await forgetLogin(problem.message);
     throw problem;

@@ -167,7 +167,7 @@ export default function How() {
         <Story key={story.id} story={story} stage={stage} problem={problem} onRetry={() => { setProblem(''); setAttempt(attempt + 1); }} />
         <section className="panel"><h2>And in a cup?</h2>
           <p>Whoever starts a cup is its referee. When two players do not agree, or one does not come, the referee says who won. That is why the referee cannot play. The winner of the cup gets all the coins, and if the cup is called off everyone gets theirs back.</p>
-          <p className="quiet">All rules are in <a href={RULES}>files you can read</a>. Coins are only for fun, never real money.</p></section>
+          <p className="quiet">All rules are in <span style={{ whiteSpace: 'nowrap' }}><a href={RULES}>files you can read</a>.</span> Coins are only for fun, never real money.</p></section>
       </main>
     </div>
   );

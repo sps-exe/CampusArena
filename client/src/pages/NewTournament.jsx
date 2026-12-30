@@ -35,7 +35,7 @@ export default function NewTournament() {
   };
 
   return (
-    <Wizard questions={questions} ready={form.answered}>
+    <Wizard questions={questions} ready={form.answered && Number.isInteger(form.fee) && Number.isInteger(form.prize)}>
       <h1>Ready?</h1>
       <div className="board board-large"><Surface game={form.game} /><Prize amount={form.prize + form.fee * form.size} label="if full" /></div>
       <ul className="summary">

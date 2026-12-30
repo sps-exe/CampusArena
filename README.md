@@ -56,7 +56,7 @@ npm run dev
 
 The demo works right away. `npm test` checks the rules.
 
-For real accounts, create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in order (`0001` to `0004`; on an older installation run the new ones before you publish the new app), and copy `.env.example` to `.env.local` with your project's address and publishable key.
+For real accounts, create a [Supabase](https://supabase.com) project, run the files in `supabase/migrations` in order (`0001` to `0005`; on an older installation run the new ones before you publish the new app), and copy `.env.example` to `.env.local` with your project's address and publishable key.
 
 ## Limits
 
