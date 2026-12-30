@@ -677,3 +677,16 @@ h1.long { font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2.2rem); }
   @keyframes through { from { background: var(--chalk); transform: translateX(-10px); } }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Scroll movement. Plain CSS: it stays still for anyone who has animations switched off, and in browsers without it. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html, body { overflow-x: clip; }
+    body::after { content: ''; position: fixed; z-index: 60; pointer-events: none; top: 6px; left: 0; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd08a, #ff7a1a 60%, #b84a00); box-shadow: 0 2px 6px rgb(0 0 0 / .35); animation: scroll-mark linear both; animation-timeline: scroll(root); }
+    section.court:not(.hero) > :nth-child(odd) { animation: scroll-left linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    section.court:not(.hero) > :nth-child(even) { animation: scroll-right linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
+}
+@keyframes scroll-mark { to { left: calc(100% - 26px); rotate: 1440deg; } }
+@keyframes scroll-left { from { opacity: 0; translate: -16vw 0; rotate: -3deg; } }
+@keyframes scroll-right { from { opacity: 0; translate: 16vw 0; rotate: 3deg; } }
